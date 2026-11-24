@@ -2,7 +2,7 @@ const Task = require('../models/Task');
 const { TASK_STATUSES } = require('./constants');
 
 // Returns { [projectId]: { total, done, percent, byStatus } } using one database query.
-async function getProgressMap(projectIds) {
+async function getProgressMap(projectIds, taskFilter = null) {
   const map = {};
   projectIds.forEach((id) => {
     const byStatus = {};
@@ -13,7 +13,9 @@ async function getProgressMap(projectIds) {
   if (projectIds.length === 0) return map;
 
   const rows = await Task.aggregate([
-    { $match: { project: { $in: projectIds } } },
+    { $match: taskFilter
+      ? { $and: [{ project: { $in: projectIds } }, taskFilter] }
+      : { project: { $in: projectIds } } },
     { $group: { _id: { project: '$project', status: '$status' }, count: { $sum: 1 } } },
   ]);
 
@@ -33,8 +35,8 @@ async function getProgressMap(projectIds) {
 }
 
 // Converts project documents to plain objects and adds a "progress" field.
-async function withProgress(projects) {
-  const progressMap = await getProgressMap(projects.map((p) => p._id));
+async function withProgress(projects, taskFilter = null) {
+  const progressMap = await getProgressMap(projects.map((p) => p._id), taskFilter);
   return projects.map((project) => {
     const plain = typeof project.toObject === 'function' ? project.toObject() : project;
     return { ...plain, progress: progressMap[plain._id.toString()] };

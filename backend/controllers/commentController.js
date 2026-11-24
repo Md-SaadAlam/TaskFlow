@@ -3,6 +3,8 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getTaskForUser, isAdminRole } = require('../utils/access');
 const { logActivity, touchProject } = require('../utils/activity');
+const { notifyTaskStakeholders } = require('../utils/notifications');
+const { recordTaskHistory } = require('../utils/taskHistory');
 const { requireString } = require('../utils/validators');
 
 // GET /api/tasks/:taskId/comments
@@ -27,6 +29,25 @@ const addComment = asyncHandler(async (req, res) => {
     user: req.user._id,
     action: 'comment_added',
     message: `commented on "${task.title}"`,
+  });
+  await recordTaskHistory({
+    task: task._id,
+    workspace: task.workspace,
+    project: task.project,
+    actor: req.user._id,
+    type: 'commented',
+    fromStatus: task.status,
+    toStatus: task.status,
+    fromAssignee: task.assignee,
+    toAssignee: task.assignee,
+  });
+  await notifyTaskStakeholders({
+    task,
+    actor: req.user._id,
+    type: 'comment_added',
+    title: 'New comment on your task',
+    message: `${req.user.name} commented on "${task.title}".`,
+    eventKey: `task-comment:${comment._id}`,
   });
 
   res.status(201).json({ success: true, comment });

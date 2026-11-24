@@ -7,6 +7,8 @@ const router = express.Router();
 router.use(protect);
 router.param('projectId', validateObjectId);
 
+router.get('/templates', controller.listProjectTemplates);
+router.post('/from-template', controller.createProjectFromTemplate);
 router.route('/').get(controller.listProjects).post(controller.createProject);
 router
   .route('/:projectId')

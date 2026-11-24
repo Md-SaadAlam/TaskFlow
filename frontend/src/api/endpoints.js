@@ -29,6 +29,8 @@ export const workspaceApi = {
 export const projectApi = {
   list: (params) => send(client.get('/projects', { params })),
   create: (body) => send(client.post('/projects', body)),
+  templates: () => send(client.get('/projects/templates')),
+  createFromTemplate: (body) => send(client.post('/projects/from-template', body)),
   get: (id) => send(client.get(`/projects/${id}`)),
   update: (id, body) => send(client.put(`/projects/${id}`, body)),
   remove: (id) => send(client.delete(`/projects/${id}`)),
@@ -51,5 +53,25 @@ export const activityApi = {
 };
 
 export const dashboardApi = {
-  get: () => send(client.get('/dashboard')),
+  get: (params) => send(client.get('/dashboard', { params })),
+};
+
+export const calendarApi = {
+  list: (params) => send(client.get('/calendar', { params })),
+};
+
+export const notificationApi = {
+  list: (params) => send(client.get('/notifications', { params })),
+  unreadCount: () => send(client.get('/notifications/unread-count')),
+  markRead: (id) => send(client.patch(`/notifications/${id}/read`)),
+  markAllRead: () => send(client.patch('/notifications/read-all')),
+};
+
+export const searchApi = {
+  search: (params) => send(client.get('/search', { params })),
+};
+
+export const reportApi = {
+  list: (params) => send(client.get('/reports', { params })),
+  exportCsv: (params) => client.get('/reports', { params: { ...params, format: 'csv' }, responseType: 'blob' }),
 };

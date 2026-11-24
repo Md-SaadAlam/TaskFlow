@@ -17,5 +17,6 @@ const ROLE_STYLES = {
 };
 
 export function RoleBadge({ role }) {
-  return <span className={`${base} capitalize ${ROLE_STYLES[role] || ROLE_STYLES.member}`}>{role}</span>;
+  const label = { owner: 'Workspace Owner', admin: 'Team Lead', member: 'Employee' }[role] || role;
+  return <span className={`${base} ${ROLE_STYLES[role] || ROLE_STYLES.member}`}>{label}</span>;
 }

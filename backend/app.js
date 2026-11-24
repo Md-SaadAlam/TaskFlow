@@ -37,7 +37,7 @@ app.use(express.json({ limit: '10kb' })); // small limit blocks oversized bodies
 
 // Simple health checks (handy to test the deployment in a browser).
 app.get('/', (req, res) => {
-  res.json({ success: true, message: 'TaskFlow API is running. Try /api/health' });
+  res.json({ success: true, message: 'TeamSync API is running. Try /api/health' });
 });
 app.get('/api/health', (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
@@ -53,6 +53,10 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/workspaces', require('./routes/workspaceRoutes'));
 app.use('/api/projects', require('./routes/projectRoutes'));
 app.use('/api/tasks', require('./routes/taskRoutes'));
+app.use('/api/calendar', require('./routes/calendarRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/search', require('./routes/searchRoutes'));
+app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/activity', require('./routes/activityRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 

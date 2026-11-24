@@ -7,6 +7,7 @@ const WORKSPACE_ROLES = ['owner', 'admin', 'member'];
 const ASSIGNABLE_ROLES = ['admin', 'member'];
 
 const ACTIVITY_ACTIONS = [
+  'project_created',
   'task_created',
   'task_updated',
   'status_changed',

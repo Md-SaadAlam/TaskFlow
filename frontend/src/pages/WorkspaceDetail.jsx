@@ -60,6 +60,7 @@ export default function WorkspaceDetail() {
   const { workspace, members, myRole } = data;
   const isAdmin = myRole === 'owner' || myRole === 'admin';
   const isOwner = myRole === 'owner';
+  const canCreateProject = data.canCreateProject === true;
 
   function openEdit() {
     setEditForm({ name: workspace.name, description: workspace.description || '' });
@@ -115,7 +116,7 @@ export default function WorkspaceDetail() {
     try {
       const result = await workspaceApi.updateMemberRole(workspaceId, member._id, role);
       setData({ ...data, members: result.members });
-      showSuccess(`${member.name} is now ${role === 'admin' ? 'an admin' : 'a member'}.`);
+      showSuccess(`${member.name} is now ${role === 'admin' ? 'a Team Lead' : 'an Employee'}.`);
     } catch (err) {
       showError(getErrorMessage(err));
     }
@@ -154,7 +155,7 @@ export default function WorkspaceDetail() {
     return isAdmin && (member.role !== 'admin' || isOwner);
   }
 
-  const newProjectButton = (
+  const newProjectButton = canCreateProject && (
     <button type="button" className="btn-primary" onClick={() => { setFormError(''); setModal('project'); }}>
       <Icon name="plus" className="h-4 w-4" /> New project
     </button>
@@ -220,8 +221,8 @@ export default function WorkspaceDetail() {
                     aria-label={`Role of ${member.name}`}
                     className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
                   >
-                    <option value="member">Member</option>
-                    <option value="admin">Admin</option>
+                    <option value="member">Employee</option>
+                    <option value="admin">Team Lead</option>
                   </select>
                 ) : (
                   <RoleBadge role={member.role} />
@@ -241,13 +242,13 @@ export default function WorkspaceDetail() {
             <div>
               <label htmlFor="member-email" className="label">Add a teammate by email</label>
               <input id="member-email" type="email" className="input" placeholder="name@example.com" required value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} />
-              <p className="mt-1 text-xs text-slate-500">They must already have a TaskFlow account.</p>
+              <p className="mt-1 text-xs text-slate-500">They must already have a TeamSync account.</p>
             </div>
             <div>
               <label htmlFor="member-role" className="label">Role</label>
               <select id="member-role" className="input" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}>
-                <option value="member">Member</option>
-                {isOwner && <option value="admin">Admin</option>}
+                <option value="member">Employee</option>
+                {isOwner && <option value="admin">Team Lead</option>}
               </select>
             </div>
             <button type="submit" className="btn-primary" disabled={busy}>Add member</button>

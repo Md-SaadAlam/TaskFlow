@@ -11,6 +11,11 @@ import ProjectDetail from './pages/ProjectDetail';
 import ProjectBoard from './pages/ProjectBoard';
 import TaskDetail from './pages/TaskDetail';
 import Profile from './pages/Profile';
+import Calendar from './pages/Calendar';
+import Reports from './pages/Reports';
+import Notifications from './pages/Notifications';
+import ProjectWizard from './pages/ProjectWizard';
+import MyWork from './pages/MyWork';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -26,13 +31,18 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/my-work" element={<MyWork />} />
           <Route path="/workspaces" element={<Workspaces />} />
           <Route path="/workspaces/:workspaceId" element={<WorkspaceDetail />} />
           <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/new" element={<ProjectWizard />} />
           <Route path="/projects/:projectId" element={<ProjectDetail />} />
           <Route path="/projects/:projectId/board" element={<ProjectBoard />} />
           <Route path="/tasks/:taskId" element={<TaskDetail />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Route>
       </Route>
 

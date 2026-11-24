@@ -71,7 +71,7 @@ export default function Profile() {
       <form onSubmit={handleNameSubmit} className="card space-y-4 p-5">
         <h2 className="text-base font-bold text-slate-900">{user.accountType === 'company' ? 'Company profile' : 'Your details'}</h2>
         {nameError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{nameError}</p>}
-        <p className="text-sm text-slate-500">{user.accountType === 'company' ? 'Manage the name your team sees across TaskFlow.' : 'Your account is ready to join a company workspace.'}</p>
+        <p className="text-sm text-slate-500">{user.accountType === 'company' ? 'Manage the name your team sees across TeamSync.' : 'Your account is ready to join a company workspace.'}</p>
         {user.accountType === 'company' && (
           <div>
             <label htmlFor="company-name" className="label">Company name</label>

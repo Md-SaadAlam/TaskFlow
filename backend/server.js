@@ -3,6 +3,7 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 
 const app = require('./app');
 const connectDB = require('./config/db');
+const { startDeadlineReminders } = require('./utils/deadlineReminders');
 
 const PORT = process.env.PORT || 5001; // Render provides PORT; locally we fall back to 5000.
 
@@ -20,8 +21,9 @@ async function startServer() {
   try {
     checkEnvironment();
     await connectDB();
+    startDeadlineReminders();
     app.listen(PORT, () => {
-      console.log(`TaskFlow API running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
+      console.log(`TeamSync API running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
     });
   } catch (error) {
     console.error('Could not start the server:', error.message);

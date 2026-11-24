@@ -13,7 +13,7 @@ const Activity = require('./models/Activity');
 const { startOfTodayUTC, addDays } = require('./utils/dates');
 
 const DEMO_PASSWORD = 'Demo@1234';
-const DEMO_EMAILS = ['demo@taskflow.dev', 'teammate@taskflow.dev'];
+const DEMO_EMAILS = ['demo@teamsync.dev', 'teammate@teamsync.dev'];
 
 async function removeDemoData() {
   const users = await User.find({ email: { $in: DEMO_EMAILS } });

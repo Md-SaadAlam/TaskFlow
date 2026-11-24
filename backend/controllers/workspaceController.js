@@ -3,11 +3,13 @@ const Project = require('../models/Project');
 const Task = require('../models/Task');
 const Comment = require('../models/Comment');
 const Activity = require('../models/Activity');
+const TaskHistory = require('../models/TaskHistory');
+const Notification = require('../models/Notification');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { ASSIGNABLE_ROLES } = require('../utils/constants');
-const { getWorkspaceForUser, isAdminRole, getWorkspaceMembers } = require('../utils/access');
+const { getWorkspaceForUser, isAdminRole, getWorkspaceMembers, canCreateProject, canManageTasks } = require('../utils/access');
 const { requireString, optionalString, validateEmail, validateOneOf } = require('../utils/validators');
 
 // GET /api/workspaces  - workspaces the logged-in user belongs to
@@ -31,6 +33,8 @@ const listWorkspaces = asyncHandler(async (req, res) => {
       memberCount: workspace.members.length,
       projectCount: countMap[workspace._id.toString()] || 0,
       myRole: me.role,
+      canCreateProject: canCreateProject(req.user, workspace, me.role),
+      canManageTasks: canManageTasks(me.role),
       updatedAt: workspace.updatedAt,
     };
   });
@@ -72,6 +76,8 @@ const getWorkspace = asyncHandler(async (req, res) => {
     },
     members,
     myRole: role,
+    canCreateProject: canCreateProject(req.user, workspace, role),
+    canManageTasks: canManageTasks(role),
   });
 });
 
@@ -96,6 +102,8 @@ const deleteWorkspace = asyncHandler(async (req, res) => {
 
   const taskIds = await Task.distinct('_id', { workspace: workspace._id });
   await Comment.deleteMany({ task: { $in: taskIds } });
+  await Notification.deleteMany({ workspace: workspace._id });
+  await TaskHistory.deleteMany({ workspace: workspace._id });
   await Task.deleteMany({ workspace: workspace._id });
   await Activity.deleteMany({ workspace: workspace._id });
   await Project.deleteMany({ workspace: workspace._id });
@@ -118,7 +126,7 @@ const addMember = asyncHandler(async (req, res) => {
 
   const userToAdd = await User.findOne({ email });
   if (!userToAdd) {
-    throw new ApiError(404, 'No registered user has that email. Ask them to create a TaskFlow account first.');
+    throw new ApiError(404, 'No registered user has that email. Ask them to create a TeamSync account first.');
   }
   if (userToAdd.accountType !== 'employee') {
     throw new ApiError(400, 'Only employee accounts can be added as team members.');

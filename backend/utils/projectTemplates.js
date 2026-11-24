@@ -1,0 +1,115 @@
+const templates = [
+  {
+    id: 'software-development',
+    name: 'Software Development Project',
+    category: 'Technology',
+    description: 'Plan a software delivery from discovery through release.',
+    tasks: [
+      ['Define scope and success criteria', 'High'],
+      ['Design the technical approach', 'High'],
+      ['Break work into implementation tasks', 'Medium'],
+      ['Implement and review the core features', 'High'],
+      ['Test and prepare the release', 'Medium'],
+    ],
+  },
+  {
+    id: 'website-development',
+    name: 'Website Development',
+    category: 'Technology',
+    description: 'Coordinate content, design, development, and launch.',
+    tasks: [
+      ['Gather website requirements', 'High'],
+      ['Prepare sitemap and page content', 'Medium'],
+      ['Design page layouts', 'High'],
+      ['Build and review website pages', 'High'],
+      ['Test and launch the website', 'Medium'],
+    ],
+  },
+  {
+    id: 'mobile-app',
+    name: 'Mobile App Development',
+    category: 'Technology',
+    description: 'Organize product discovery, app development, and release.',
+    tasks: [
+      ['Define app goals and target users', 'High'],
+      ['Map primary user journeys', 'High'],
+      ['Design mobile screens', 'Medium'],
+      ['Build and test app features', 'High'],
+      ['Prepare app store release', 'Medium'],
+    ],
+  },
+  {
+    id: 'marketing-campaign',
+    name: 'Marketing Campaign',
+    category: 'Marketing',
+    description: 'Plan a campaign from audience research to performance review.',
+    tasks: [
+      ['Set campaign goals and audience', 'High'],
+      ['Create campaign messaging', 'High'],
+      ['Prepare creative assets', 'Medium'],
+      ['Schedule campaign channels', 'Medium'],
+      ['Review campaign performance', 'Low'],
+    ],
+  },
+  {
+    id: 'product-launch',
+    name: 'Product Launch',
+    category: 'Product',
+    description: 'Coordinate launch readiness across product and go-to-market work.',
+    tasks: [
+      ['Confirm launch scope and date', 'High'],
+      ['Complete product readiness review', 'High'],
+      ['Prepare launch communications', 'Medium'],
+      ['Coordinate launch-day checklist', 'High'],
+      ['Collect feedback after launch', 'Low'],
+    ],
+  },
+  {
+    id: 'research-analysis',
+    name: 'Research and Analysis',
+    category: 'Research',
+    description: 'Structure a research question, evidence gathering, and findings.',
+    tasks: [
+      ['Define research question', 'High'],
+      ['Create research plan', 'Medium'],
+      ['Gather and organize evidence', 'Medium'],
+      ['Analyze findings', 'High'],
+      ['Share recommendations', 'Medium'],
+    ],
+  },
+  {
+    id: 'event-planning',
+    name: 'Event Planning',
+    category: 'Operations',
+    description: 'Track venue, logistics, communication, and event follow-up.',
+    tasks: [
+      ['Confirm event goals and budget', 'High'],
+      ['Book venue and key suppliers', 'High'],
+      ['Plan attendee communications', 'Medium'],
+      ['Prepare event-day run sheet', 'High'],
+      ['Collect feedback and close out', 'Low'],
+    ],
+  },
+  {
+    id: 'general-team-project',
+    name: 'General Team Project',
+    category: 'General',
+    description: 'A flexible starting point for projects of any kind.',
+    tasks: [
+      ['Agree on the project outcome', 'High'],
+      ['List and prioritize the work', 'Medium'],
+      ['Assign responsibilities', 'Medium'],
+      ['Review progress with the team', 'Low'],
+      ['Wrap up and share results', 'Low'],
+    ],
+  },
+].map((template) => ({
+  ...template,
+  tasks: template.tasks.map(([title, priority], index) => ({
+    title,
+    priority,
+    dueOffsetDays: (index + 1) * 3,
+  })),
+}));
+
+module.exports = templates;

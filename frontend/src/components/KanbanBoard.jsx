@@ -4,7 +4,7 @@ import { STATUS_STYLES, TASK_STATUSES } from '../utils/constants';
 
 // Four columns built with the browser's native drag-and-drop (no library).
 // onMoveTask(task, newStatus) is called when a card is dropped or its dropdown is changed.
-export default function KanbanBoard({ tasks, onMoveTask }) {
+export default function KanbanBoard({ tasks, onMoveTask, isManager = true }) {
   const [dragOverStatus, setDragOverStatus] = useState(null);
 
   function handleDrop(event, status) {
@@ -43,7 +43,7 @@ export default function KanbanBoard({ tasks, onMoveTask }) {
                 <TaskCard key={task._id} task={task} onStatusChange={onMoveTask} />
               ))}
             </div>
-            {columnTasks.length === 0 && <p className="py-6 text-center text-xs text-slate-400">No tasks here. Drop one in.</p>}
+            {columnTasks.length === 0 && <p className="py-6 text-center text-xs text-slate-400">{isManager ? 'No tasks here. Drop one in.' : 'No assigned tasks in this status.'}</p>}
           </section>
         );
       })}

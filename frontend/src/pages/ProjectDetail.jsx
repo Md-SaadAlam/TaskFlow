@@ -87,7 +87,8 @@ export default function ProjectDetail() {
   if (loading) return <Loading label="Loading project..." />;
   if (error) return <ErrorMessage message={error} onRetry={loadProject} />;
 
-  const { project, workspace, members, canDelete } = data;
+  const { project, workspace, members, canDelete, canEdit, myRole } = data;
+  const canCreateTask = myRole === 'owner' || myRole === 'admin';
   const { progress } = project;
 
   async function handleEdit(values) {
@@ -147,7 +148,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to={`/projects/${projectId}/board`} className="btn-secondary">Open board</Link>
-            <button type="button" className="btn-secondary" onClick={() => { setFormError(''); setModal('edit'); }}>Edit</button>
+            {canEdit && <button type="button" className="btn-secondary" onClick={() => { setFormError(''); setModal('edit'); }}>Edit</button>}
             {canDelete && <button type="button" className="btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>}
           </div>
         </div>
@@ -169,12 +170,12 @@ export default function ProjectDetail() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900">Tasks</h2>
-          <button type="button" className="btn-primary" onClick={() => { setFormError(''); setModal('task'); }}>
+          {canCreateTask && <button type="button" className="btn-primary" onClick={() => { setFormError(''); setModal('task'); }}>
             <Icon name="plus" className="h-4 w-4" /> New task
-          </button>
+          </button>}
         </div>
 
-        <TaskFilters filters={filters} onChange={setFilters} members={members} />
+        <TaskFilters filters={filters} onChange={setFilters} members={members} isManager={canCreateTask} />
 
         {tasksError && <ErrorMessage message={tasksError} onRetry={() => setReloadKey((k) => k + 1)} />}
         {tasksLoading && tasks.length === 0 && <Loading label="Loading tasks..." />}
@@ -183,7 +184,7 @@ export default function ProjectDetail() {
           JSON.stringify(filters) !== JSON.stringify(DEFAULT_FILTERS) ? (
             <EmptyState title="No tasks match these filters" message="Try clearing a filter or searching for something else." />
           ) : (
-            <EmptyState title="No tasks yet" message="Add the first task for this project." />
+            <EmptyState title={canCreateTask ? 'No tasks yet' : 'No tasks assigned to you'} message={canCreateTask ? 'Add the first task for this project.' : 'Your Team Lead can assign project work when it is ready.'} />
           )
         )}
 
@@ -201,7 +202,7 @@ export default function ProjectDetail() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {tasks.map((task) => (
-                  <tr key={task._id} className="hover:bg-slate-50">
+                  <tr key={task._id} className="task-table-row">
                     <td className="px-4 py-3">
                       <Link to={`/tasks/${task._id}`} className="font-semibold text-slate-900 hover:text-brand-700">{task.title}</Link>
                     </td>

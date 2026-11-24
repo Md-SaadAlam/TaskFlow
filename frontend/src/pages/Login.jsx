@@ -51,7 +51,7 @@ export default function Login() {
           <span>{submitting ? 'Signing you in…' : 'Continue'}</span><span aria-hidden="true">→</span>
         </button>
       </form>
-      <p className="auth-switch">New to TaskFlow? <Link to="/register">Create an account</Link></p>
+      <p className="auth-switch">New to TeamSync? <Link to="/register">Create an account</Link></p>
     </AuthShell>
   );
 }

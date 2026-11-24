@@ -2,16 +2,21 @@ const Task = require('../models/Task');
 const User = require('../models/User');
 const Comment = require('../models/Comment');
 const Activity = require('../models/Activity');
+const Notification = require('../models/Notification');
+const TaskHistory = require('../models/TaskHistory');
+const { notificationForTask, notifyTaskStakeholders } = require('../utils/notifications');
+const { recordTaskHistory } = require('../utils/taskHistory');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
-const { TASK_STATUSES, TASK_PRIORITIES, PRIORITY_RANK } = require('../utils/constants');
+const { TASK_STATUSES, TASK_PRIORITIES } = require('../utils/constants');
 const { startOfTodayUTC, addDays } = require('../utils/dates');
 const { logActivity, touchProject } = require('../utils/activity');
 const {
-  isAdminRole,
+  canManageTasks,
+  requireTaskManager,
   getProjectForUser,
   getTaskForUser,
-  getUserWorkspaceIds,
+  getUserTaskScope,
   getWorkspaceMembers,
   isWorkspaceMember,
 } = require('../utils/access');
@@ -32,34 +37,30 @@ const POPULATE_FIELDS = [
   { path: 'project', select: 'name' },
 ];
 
-// Sorts in JavaScript so we can rank priorities (Low < Medium < High < Urgent) and keep empty due dates last.
-function sortTasks(tasks, sort, order) {
-  const direction = order === 'asc' ? 1 : -1;
-  tasks.sort((a, b) => {
-    if (sort === 'dueDate') {
-      if (!a.dueDate && !b.dueDate) return 0;
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return (new Date(a.dueDate) - new Date(b.dueDate)) * direction;
-    }
-    if (sort === 'priority') return (PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]) * direction;
-    return (new Date(a.createdAt) - new Date(b.createdAt)) * direction;
-  });
-  return tasks;
+function paginationValue(value, label, fallback, maximum) {
+  const text = queryString(value);
+  if (!text) return fallback;
+  if (!/^\d+$/.test(text)) throw new ApiError(400, `${label} must be a positive integer.`);
+  const number = Number(text);
+  if (!Number.isSafeInteger(number) || number < 1 || number > maximum) {
+    throw new ApiError(400, `${label} must be between 1 and ${maximum}.`);
+  }
+  return number;
 }
 
 // GET /api/tasks?project=&status=&priority=&assignee=&search=&due=&sort=&order=
 // Without ?project= it returns tasks from every workspace the user belongs to.
 const listTasks = asyncHandler(async (req, res) => {
   const conditions = [];
+  const { taskFilter, workspaceIds, manageableWorkspaceIds } = await getUserTaskScope(req.user._id);
 
   const projectParam = queryString(req.query.project);
   if (projectParam) {
     if (!isValidId(projectParam)) throw new ApiError(400, 'Invalid project id.');
     const { project } = await getProjectForUser(projectParam, req.user._id); // membership check
-    conditions.push({ project: project._id });
+    conditions.push({ project: project._id }, taskFilter);
   } else {
-    conditions.push({ workspace: { $in: await getUserWorkspaceIds(req.user._id) } });
+    conditions.push(taskFilter, { workspace: { $in: workspaceIds } });
   }
 
   const status = queryString(req.query.status);
@@ -73,6 +74,9 @@ const listTasks = asyncHandler(async (req, res) => {
   else if (assignee === 'unassigned') conditions.push({ assignee: null });
   else if (assignee) {
     if (!isValidId(assignee)) throw new ApiError(400, 'Invalid assignee id.');
+    if (assignee !== req.user._id.toString() && manageableWorkspaceIds.length === 0) {
+      throw new ApiError(403, 'You can only filter tasks assigned to you.');
+    }
     conditions.push({ assignee });
   }
 
@@ -103,14 +107,50 @@ const listTasks = asyncHandler(async (req, res) => {
     ? queryString(req.query.order)
     : defaultOrder;
 
-  const tasks = await Task.find({ $and: conditions })
-    .sort({ createdAt: -1 })
-    .limit(500)
-    .populate('assignee', 'name email')
-    .populate('project', 'name')
-    .lean();
+  const filter = { $and: conditions };
+  const page = paginationValue(req.query.page, 'Page', 1, 1000000);
+  const limit = paginationValue(req.query.limit, 'Limit', 500, 500);
+  const direction = order === 'asc' ? 1 : -1;
+  const stages = [];
+  if (sort === 'dueDate') {
+    stages.push(
+      { $addFields: { dueDateMissing: { $cond: [{ $eq: [{ $ifNull: ['$dueDate', null] }, null] }, 1, 0] } } },
+      { $sort: { dueDateMissing: 1, dueDate: direction, _id: 1 } },
+      { $project: { dueDateMissing: 0 } }
+    );
+  } else if (sort === 'priority') {
+    stages.push(
+      { $addFields: { priorityRank: { $switch: {
+        branches: [
+          { case: { $eq: ['$priority', 'Low'] }, then: 1 },
+          { case: { $eq: ['$priority', 'Medium'] }, then: 2 },
+          { case: { $eq: ['$priority', 'High'] }, then: 3 },
+          { case: { $eq: ['$priority', 'Urgent'] }, then: 4 },
+        ],
+        default: 0,
+      } } } },
+      { $sort: { priorityRank: direction, _id: 1 } },
+      { $project: { priorityRank: 0 } }
+    );
+  } else {
+    stages.push({ $sort: { createdAt: direction, _id: 1 } });
+  }
 
-  res.json({ success: true, tasks: sortTasks(tasks, sort, order) });
+  const [tasks, total] = await Promise.all([
+    Task.aggregate([
+      { $match: filter },
+      ...stages,
+      { $skip: (page - 1) * limit },
+      { $limit: limit },
+    ]),
+    Task.countDocuments(filter),
+  ]);
+  const populatedTasks = await Task.populate(tasks, [
+    { path: 'assignee', select: 'name email' },
+    { path: 'project', select: 'name' },
+  ]);
+
+  res.json({ success: true, tasks: populatedTasks, page, limit, total, pages: Math.ceil(total / limit) });
 });
 
 // Checks and applies the fields that were sent, then saves and writes activity records.
@@ -119,6 +159,7 @@ async function applyTaskUpdates(task, body, workspace, user) {
   const changedFields = [];
   let statusChange = null;
   let assigneeChanged = false;
+  const previousAssignee = task.assignee ? task.assignee.toString() : null;
 
   if (body.title !== undefined) {
     const title = requireString(body.title, 'Title', { max: 120 });
@@ -167,6 +208,25 @@ async function applyTaskUpdates(task, body, workspace, user) {
   const base = { workspace: task.workspace, project: task.project, task: task._id, user: user._id };
   if (statusChange) {
     await logActivity({ ...base, action: 'status_changed', message: `moved "${task.title}" from ${statusChange.from} to ${statusChange.to}` });
+    await recordTaskHistory({
+      task: task._id,
+      workspace: task.workspace,
+      project: task.project,
+      actor: user._id,
+      type: 'status_changed',
+      fromStatus: statusChange.from,
+      toStatus: statusChange.to,
+      fromAssignee: task.assignee,
+      toAssignee: task.assignee,
+    });
+    await notifyTaskStakeholders({
+      task,
+      actor: user._id,
+      type: 'status_changed',
+      title: 'Task status updated',
+      message: `"${task.title}" moved to ${statusChange.to}.`,
+      eventKey: `task-status:${task._id}:${Date.now()}`,
+    });
   }
   if (assigneeChanged) {
     let message = `unassigned "${task.title}"`;
@@ -175,16 +235,69 @@ async function applyTaskUpdates(task, body, workspace, user) {
       message = `assigned "${task.title}" to ${person ? person.name : 'a team member'}`;
     }
     await logActivity({ ...base, action: 'task_assigned', message });
+    await recordTaskHistory({
+      task: task._id,
+      workspace: task.workspace,
+      project: task.project,
+      actor: user._id,
+      type: 'assigned',
+      fromAssignee: previousAssignee,
+      toAssignee: task.assignee,
+      fromStatus: task.status,
+      toStatus: task.status,
+    });
+    if (task.assignee) {
+      await notificationForTask({
+        task,
+        recipient: task.assignee,
+        actor: user._id,
+        type: previousAssignee ? 'task_reassigned' : 'task_assigned',
+        title: previousAssignee ? 'Task reassigned to you' : 'New task assigned',
+        message: `"${task.title}" was assigned to you.`,
+        dedupKey: `task-assigned:${task._id}:${task.assignee}:${task.updatedAt.getTime()}`,
+      });
+    }
+    if (previousAssignee && previousAssignee !== task.assignee?.toString()) {
+      await notificationForTask({
+        task,
+        recipient: previousAssignee,
+        actor: user._id,
+        type: 'task_reassigned',
+        title: 'Task reassigned',
+        message: `"${task.title}" was reassigned to another team member.`,
+        dedupKey: `task-unassigned:${task._id}:${task.assignee || 'none'}:${task.updatedAt.getTime()}`,
+      });
+    }
   }
   if (changedFields.length > 0) {
     await logActivity({ ...base, action: 'task_updated', message: `updated ${changedFields.join(', ')} on "${task.title}"` });
+    await recordTaskHistory({
+      task: task._id,
+      workspace: task.workspace,
+      project: task.project,
+      actor: user._id,
+      type: 'updated',
+      fromStatus: task.status,
+      toStatus: task.status,
+      fromAssignee: task.assignee,
+      toAssignee: task.assignee,
+    });
+    await notifyTaskStakeholders({
+      task,
+      actor: user._id,
+      type: 'task_updated',
+      title: 'Task details updated',
+      message: `"${task.title}" was updated (${changedFields.join(', ')}).`,
+      eventKey: `task-updated:${task._id}:${task.updatedAt.getTime()}`,
+    });
   }
 }
 
 // POST /api/tasks
 const createTask = asyncHandler(async (req, res) => {
   if (!isValidId(req.body.project)) throw new ApiError(400, 'Please choose a project.');
-  const { project, workspace } = await getProjectForUser(req.body.project, req.user._id);
+  const { project, workspace, role } = await getProjectForUser(req.body.project, req.user._id);
+  requireTaskManager(role, 'Only workspace owners and Team Leads can create tasks.');
 
   const title = requireString(req.body.title, 'Title', { max: 120 });
   const description = optionalString(req.body.description, 'Description', { max: 2000 });
@@ -216,9 +329,27 @@ const createTask = asyncHandler(async (req, res) => {
 
   const base = { workspace: workspace._id, project: project._id, task: task._id, user: req.user._id };
   await logActivity({ ...base, action: 'task_created', message: `created task "${title}"` });
+  await recordTaskHistory({
+    task: task._id,
+    workspace: workspace._id,
+    project: project._id,
+    actor: req.user._id,
+    type: 'created',
+    toStatus: status,
+    toAssignee: assignee,
+  });
   if (assignee) {
     const person = await User.findById(assignee).select('name');
     await logActivity({ ...base, action: 'task_assigned', message: `assigned "${title}" to ${person ? person.name : 'a team member'}` });
+    await notificationForTask({
+      task,
+      recipient: assignee,
+      actor: req.user._id,
+      type: 'task_assigned',
+      title: 'New task assigned',
+      message: `"${title}" was assigned to you.`,
+      dedupKey: `task-assigned:${task._id}:${assignee}:${task.createdAt.getTime()}`,
+    });
   }
 
   await task.populate(POPULATE_FIELDS);
@@ -236,13 +367,21 @@ const getTask = asyncHandler(async (req, res) => {
     task,
     members,
     myRole: role,
-    canDelete: isAdminRole(role) || task.createdBy._id.toString() === req.user._id.toString(),
+    canDelete: canManageTasks(role),
+    canEdit: canManageTasks(role),
+    canUpdateStatus: canManageTasks(role) || task.assignee?._id?.toString() === req.user._id.toString(),
   });
 });
 
 // PUT /api/tasks/:taskId  (any workspace member)
 const updateTask = asyncHandler(async (req, res) => {
-  const { task, workspace } = await getTaskForUser(req.params.taskId, req.user._id);
+  const { task, workspace, role } = await getTaskForUser(req.params.taskId, req.user._id);
+  if (!canManageTasks(role) && (!task.assignee || task.assignee.toString() !== req.user._id.toString())) {
+    throw new ApiError(403, 'You may update the status only while the task is assigned to you.');
+  }
+  if (!canManageTasks(role) && Object.keys(req.body).some((key) => key !== 'status')) {
+    throw new ApiError(403, 'Employees may only update the status of tasks assigned to them.');
+  }
   await applyTaskUpdates(task, req.body, workspace, req.user);
   await task.populate(POPULATE_FIELDS);
   res.json({ success: true, task });
@@ -251,7 +390,10 @@ const updateTask = asyncHandler(async (req, res) => {
 // PATCH /api/tasks/:taskId/status  { status }  (used by the Kanban board)
 const updateTaskStatus = asyncHandler(async (req, res) => {
   if (req.body.status === undefined) throw new ApiError(400, 'Status is required.');
-  const { task, workspace } = await getTaskForUser(req.params.taskId, req.user._id);
+  const { task, workspace, role } = await getTaskForUser(req.params.taskId, req.user._id);
+  if (!canManageTasks(role) && (!task.assignee || task.assignee.toString() !== req.user._id.toString())) {
+    throw new ApiError(403, 'You may update the status only while the task is assigned to you.');
+  }
   await applyTaskUpdates(task, { status: req.body.status }, workspace, req.user); // only the status is applied
   await task.populate(POPULATE_FIELDS);
   res.json({ success: true, task });
@@ -260,12 +402,11 @@ const updateTaskStatus = asyncHandler(async (req, res) => {
 // DELETE /api/tasks/:taskId  (owner/admin or the task creator)
 const deleteTask = asyncHandler(async (req, res) => {
   const { task, role } = await getTaskForUser(req.params.taskId, req.user._id);
-  const isCreator = task.createdBy.toString() === req.user._id.toString();
-  if (!isAdminRole(role) && !isCreator) {
-    throw new ApiError(403, 'Only the owner, an admin, or the task creator can delete this task.');
-  }
+  requireTaskManager(role, 'Only workspace owners and Team Leads can delete tasks.');
 
   await Comment.deleteMany({ task: task._id });
+  await Notification.deleteMany({ entityId: task._id });
+  await TaskHistory.deleteMany({ task: task._id });
   await Activity.deleteMany({ task: task._id });
   await task.deleteOne();
   await touchProject(task.project);

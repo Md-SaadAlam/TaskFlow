@@ -3,7 +3,7 @@ import axios from 'axios';
 // The backend URL comes from the VITE_API_URL environment variable (see frontend/.env.example).
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
-export const TOKEN_KEY = 'taskflow_token';
+export const TOKEN_KEY = 'teamsync_token';
 
 const client = axios.create({
   baseURL: API_URL,

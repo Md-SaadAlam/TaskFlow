@@ -60,7 +60,7 @@ export default function TaskDetail() {
   if (loading) return <Loading label="Loading task..." />;
   if (error) return <ErrorMessage message={error} onRetry={load} />;
 
-  const { task, members, myRole, canDelete } = data;
+  const { task, members, myRole, canDelete, canEdit, canUpdateStatus } = data;
   const isAdmin = myRole === 'owner' || myRole === 'admin';
 
   async function handleEdit(values) {
@@ -140,7 +140,7 @@ export default function TaskDetail() {
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <h1 className="page-title max-w-2xl">{task.title}</h1>
           <div className="flex gap-2">
-            <button type="button" className="btn-secondary" onClick={() => { setFormError(''); setShowEdit(true); }}>Edit</button>
+            {canEdit && <button type="button" className="btn-secondary" onClick={() => { setFormError(''); setShowEdit(true); }}>Edit</button>}
             {canDelete && <button type="button" className="btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>}
           </div>
         </div>
@@ -186,12 +186,13 @@ export default function TaskDetail() {
 
         <aside className="space-y-6">
           <section className="card space-y-4 p-5 text-sm">
-            <div>
+            {canUpdateStatus && <div>
               <label htmlFor="status" className="label">Status</label>
               <select id="status" className="input" value={task.status} onChange={handleStatusChange}>
                 {TASK_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-            </div>
+            </div>}
+            {!canUpdateStatus && <div className="flex items-center justify-between"><span className="text-slate-500">Status</span><StatusBadge status={task.status} /></div>}
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Priority</span>
               <PriorityBadge priority={task.priority} />

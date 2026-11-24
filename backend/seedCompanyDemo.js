@@ -49,7 +49,7 @@ async function seedCompanyDemo() {
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
 
   const owner = await User.findOne({ email: DEMO_COMPANY_EMAIL });
-  if (!owner) throw new Error(`${DEMO_COMPANY_EMAIL} does not have a TaskFlow account yet.`);
+  if (!owner) throw new Error(`${DEMO_COMPANY_EMAIL} does not have a TeamSync account yet.`);
 
   owner.accountType = 'company';
   owner.companyName = DEMO_COMPANY_NAME;

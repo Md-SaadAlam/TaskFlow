@@ -1,7 +1,9 @@
 const Activity = require('../models/Activity');
+const Task = require('../models/Task');
+const TaskHistory = require('../models/TaskHistory');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
-const { getProjectForUser, getTaskForUser } = require('../utils/access');
+const { getProjectForUser, getTaskForUser, getUserTaskScope } = require('../utils/access');
 const { isValidId, queryString } = require('../utils/validators');
 
 // GET /api/activity?project=<id>  or  ?task=<id>   (&limit=20)
@@ -17,8 +19,21 @@ const getActivity = asyncHandler(async (req, res) => {
     filter = { task: task._id };
   } else if (projectId) {
     if (!isValidId(projectId)) throw new ApiError(400, 'Invalid project id.');
-    const { project } = await getProjectForUser(projectId, req.user._id);
-    filter = { project: project._id };
+    const { project, workspace, role } = await getProjectForUser(projectId, req.user._id);
+    if (role === 'owner' || role === 'admin') {
+      filter = { project: project._id };
+    } else {
+      const { taskFilter } = await getUserTaskScope(req.user._id);
+      const [assignedTaskIds, contributedTaskIds] = await Promise.all([
+        Task.distinct('_id', { $and: [{ project: project._id }, taskFilter] }),
+        TaskHistory.distinct('task', {
+          project: project._id,
+          workspace: workspace._id,
+          $or: [{ actor: req.user._id }, { fromAssignee: req.user._id }, { toAssignee: req.user._id }],
+        }),
+      ]);
+      filter = { project: project._id, task: { $in: [...new Set([...assignedTaskIds, ...contributedTaskIds].map(String))] } };
+    }
   } else {
     throw new ApiError(400, 'Provide either ?project=<id> or ?task=<id>.');
   }

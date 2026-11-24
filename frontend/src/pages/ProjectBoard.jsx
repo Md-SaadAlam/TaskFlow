@@ -102,17 +102,17 @@ export default function ProjectBoard() {
           <h1 className="page-title mt-1">Kanban board</h1>
           <p className="mt-1 text-sm text-slate-500">Drag cards between columns, or use the status dropdown on a card.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => { setFormError(''); setShowForm(true); }}>
+        {(info.myRole === 'owner' || info.myRole === 'admin') && <button type="button" className="btn-primary" onClick={() => { setFormError(''); setShowForm(true); }}>
           <Icon name="plus" className="h-4 w-4" /> New task
-        </button>
+        </button>}
       </div>
 
-      <TaskFilters filters={filters} onChange={setFilters} members={info.members} />
+      <TaskFilters filters={filters} onChange={setFilters} members={info.members} isManager={info.myRole === 'owner' || info.myRole === 'admin'} />
 
       {tasksError && <ErrorMessage message={tasksError} onRetry={() => setReloadKey((k) => k + 1)} />}
-      {tasksLoading ? <Loading label="Loading tasks..." /> : <KanbanBoard tasks={tasks} onMoveTask={handleMoveTask} />}
+      {tasksLoading ? <Loading label="Loading tasks..." /> : <KanbanBoard tasks={tasks} onMoveTask={handleMoveTask} isManager={info.myRole === 'owner' || info.myRole === 'admin'} />}
 
-      {showForm && (
+      {showForm && (info.myRole === 'owner' || info.myRole === 'admin') && (
         <Modal title="New task" onClose={() => setShowForm(false)} wide>
           <TaskForm members={info.members} onSubmit={handleCreateTask} onCancel={() => setShowForm(false)} submitting={busy} error={formError} />
         </Modal>

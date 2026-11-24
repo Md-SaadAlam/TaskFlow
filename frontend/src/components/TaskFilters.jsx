@@ -1,7 +1,7 @@
 import { DEFAULT_FILTERS, TASK_PRIORITIES, TASK_STATUSES } from '../utils/constants';
 
 // Search + filter + sort controls. The parent page owns the "filters" object and re-fetches when it changes.
-export default function TaskFilters({ filters, onChange, members = [] }) {
+export default function TaskFilters({ filters, onChange, members = [], isManager = true }) {
   const setFilter = (name, value) => onChange({ ...filters, [name]: value });
   const isFiltered = JSON.stringify(filters) !== JSON.stringify(DEFAULT_FILTERS);
 
@@ -25,7 +25,7 @@ export default function TaskFilters({ filters, onChange, members = [] }) {
           {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
       </div>
-      <div>
+      {isManager ? <div>
         <label htmlFor="filter-assignee" className="label">Assigned to</label>
         <select id="filter-assignee" className="input" value={filters.assignee} onChange={(e) => setFilter('assignee', e.target.value)}>
           <option value="">Anyone</option>
@@ -33,7 +33,7 @@ export default function TaskFilters({ filters, onChange, members = [] }) {
           <option value="unassigned">Unassigned</option>
           {members.map((m) => <option key={m._id} value={m._id}>{m.name}</option>)}
         </select>
-      </div>
+      </div> : <div><span className="label">Assigned to</span><p className="rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-400">My tasks</p></div>}
       <div>
         <label htmlFor="filter-due" className="label">Due date</label>
         <select id="filter-due" className="input" value={filters.due} onChange={(e) => setFilter('due', e.target.value)}>

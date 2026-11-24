@@ -70,7 +70,9 @@ export default function Projects() {
     }
   }
 
-  const newProjectButton = workspaces.length > 0 && (
+  const canCreateAnyProject = workspaces.some((workspace) => workspace.canCreateProject);
+  const creatableWorkspaces = workspaces.filter((workspace) => workspace.canCreateProject);
+  const newProjectButton = canCreateAnyProject && (
     <button type="button" className="btn-primary" onClick={() => { setFormError(''); setShowForm(true); }}>
       <Icon name="plus" className="h-4 w-4" /> New project
     </button>
@@ -83,7 +85,10 @@ export default function Projects() {
           <h1 className="page-title">Projects</h1>
           <p className="mt-1 text-sm text-slate-500">Every project from the workspaces you belong to.</p>
         </div>
-        {newProjectButton}
+        <div className="flex flex-wrap gap-2">
+          {newProjectButton}
+          {canCreateAnyProject && <Link to="/projects/new" className="btn-secondary inline-flex items-center gap-2"><Icon name="template" className="h-4 w-4" /> Use a template</Link>}
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_240px]">
@@ -113,7 +118,7 @@ export default function Projects() {
             action={<Link to="/workspaces" className="btn-primary">Go to workspaces</Link>}
           />
         ) : (
-          <EmptyState title="No projects yet" message="Create your first project to start planning tasks." action={newProjectButton} />
+          <EmptyState title="No projects yet" message={canCreateAnyProject ? 'Create your first project to start planning tasks.' : 'A company owner can create a project in this workspace.'} action={newProjectButton} />
         )
       )}
 
@@ -125,7 +130,7 @@ export default function Projects() {
 
       {showForm && (
         <Modal title="New project" onClose={() => setShowForm(false)}>
-          <ProjectForm workspaces={workspaces} onSubmit={handleCreate} onCancel={() => setShowForm(false)} submitting={submitting} error={formError} />
+          <ProjectForm workspaces={creatableWorkspaces} onSubmit={handleCreate} onCancel={() => setShowForm(false)} submitting={submitting} error={formError} />
         </Modal>
       )}
     </div>

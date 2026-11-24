@@ -3,19 +3,25 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from './Icons';
 import Avatar from './Avatar';
+import GlobalSearch from './GlobalSearch';
+import NotificationBell from './NotificationBell';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
+  { to: '/my-work', label: 'My Work', icon: 'dashboard' },
   { to: '/workspaces', label: 'Workspaces', icon: 'workspaces' },
   { to: '/projects', label: 'Projects', icon: 'projects' },
+  { to: '/calendar', label: 'Calendar', icon: 'calendar' },
+  { to: '/reports', label: 'Reports', icon: 'report' },
+  { to: '/notifications', label: 'Notifications', icon: 'bell' },
   { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
 function Brand() {
   return (
     <div className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-100">
-      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-200 to-emerald-400 font-serif text-slate-900 shadow-sm">t</span>
-      taskflow
+      <span className="teamsync-brand-mark" aria-hidden="true">ts</span>
+      <span>TeamSync</span>
     </div>
   );
 }
@@ -39,11 +45,7 @@ function SidebarContent() {
             key={item.to}
             to={item.to}
             end={item.end}
-            className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                isActive ? 'bg-emerald-400/15 text-emerald-200 shadow-sm ring-1 ring-emerald-300/10' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
-              }`
-            }
+            className={({ isActive }) => `sidebar-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'sidebar-link-active' : ''}`}
           >
             <Icon name={item.icon} />
             {item.label}
@@ -104,6 +106,10 @@ export default function Layout() {
       )}
 
       <main className="md:pl-64">
+        <div className="sticky top-[57px] z-20 flex items-center gap-3 border-b border-white/10 bg-[#0c0e1f]/90 px-4 py-3 backdrop-blur-xl md:top-0 md:px-8">
+          <GlobalSearch />
+          <NotificationBell />
+        </div>
         <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>

@@ -1,4 +1,4 @@
-# TaskFlow - Project Management & Team Collaboration App
+# TeamSync - Project Management & Team Collaboration App
 
 A full-stack MERN application (MongoDB, Express, React, Node.js) where teams create workspaces, manage projects, organise tasks on a Kanban board, comment on tasks, and track deadlines and progress. It is similar in concept to Trello or Asana and is written in plain JavaScript so a student can understand and explain every important part.
 
@@ -28,9 +28,9 @@ A full-stack MERN application (MongoDB, Express, React, Node.js) where teams cre
 
 ## A. Project introduction
 
-**Project name:** TaskFlow - Project Management & Team Collaboration App
+**Project name:** TeamSync - Project Management & Team Collaboration App
 
-**Problem it solves:** Small teams (like college project groups) often track work in chats and spreadsheets. Tasks get lost, nobody knows who owns what, and deadlines are missed. TaskFlow gives one place to plan work, assign it, see its status at a glance, and discuss it.
+**Problem it solves:** Small teams (like college project groups) often track work in chats and spreadsheets. Tasks get lost, nobody knows who owns what, and deadlines are missed. TeamSync gives one place to plan work, assign it, see its status at a glance, and discuss it.
 
 **Objectives**
 
@@ -42,10 +42,9 @@ A full-stack MERN application (MongoDB, Express, React, Node.js) where teams cre
 
 | Area | What you can do |
 |---|---|
-| Authentication | Separate company and employee sign-up / sign-in, log out, stay logged in after a refresh, manage profile and password |
-| Company onboarding | Company registration creates a company profile and its first workspace; company admins add employee accounts by work email |
-| Dashboard | Project and task totals, overdue work, upcoming deadlines, status breakdown and an interactive 3D chart of daily task completions |
-| Workspaces | Company accounts create, edit and delete workspaces; invite registered employees by email; roles owner / admin / member |
+| Authentication | Register, log in, log out, stay logged in after a refresh, change name and password |
+| Dashboard | Totals for projects/tasks, counts per status, overdue tasks, recently updated projects, upcoming deadlines, a CSS progress bar |
+| Workspaces | Create, edit, delete; add existing users by email; roles owner / admin / member |
 | Projects | Create, edit, delete (with confirmation), start and due dates, progress, search by name |
 | Tasks | Create, edit, delete, description, priority (Low/Medium/High/Urgent), due date, status (To Do/In Progress/In Review/Done), assignee |
 | Kanban board | 4 columns, native browser drag-and-drop, plus a status dropdown on every card; changes are saved to MongoDB |
@@ -58,19 +57,12 @@ A full-stack MERN application (MongoDB, Express, React, Node.js) where teams cre
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS, JavaScript, React 18, Vite, Tailwind CSS 3, Three.js, Axios, React Router |
+| Frontend | HTML, CSS, JavaScript, React 18, Vite, Tailwind CSS 3, Axios, React Router |
 | Backend | Node.js, Express 4, REST APIs |
 | Database | MongoDB (Atlas) with Mongoose |
 | Security | bcryptjs (password hashing), JSON Web Tokens, helmet, express-rate-limit, CORS |
 | Tools | Git, GitHub |
 | Deployment | Vercel (frontend), Render (backend), MongoDB Atlas (database) |
-
-### Liquid Glass UI and task report
-TaskFlow uses a graphite canvas with CSS glass surfaces, accessible solid fallbacks and a small WebGL glass navigation pill.
-The dashboard loads a workspace-scoped task report from `GET /api/workspaces/:workspaceId/analytics/task-report`.
-Three.js draws interactive status bars and daily completions; browsers without WebGL get a matching CSS bar chart.
-Install frontend dependencies with `npm install --ignore-scripts` because the LiquidGlass package runs an unavailable `patch-package` hook after install.
-Start the frontend from PowerShell with `cd frontend; npm run dev`, and start the API in a second terminal with `cd backend; npm run dev`.
 
 **Why each extra package exists**
 
@@ -87,7 +79,7 @@ Start the frontend from PowerShell with `cd frontend; npm run dev`, and start th
 | `nodemon` (dev only) | Restarts the backend when you save a file | You would stop and start it by hand |
 | `tailwindcss`, `postcss`, `autoprefixer` (dev) | Utility-class styling pipeline | You would write all CSS yourself |
 
-There is no validation library (rules are hand-written in `backend/utils/validators.js`) and no drag-and-drop library (native browser API). The dashboard productivity visual uses a lazy-loaded Three.js WebGL scene with a CSS bar fallback when WebGL is unavailable.
+There is no validation library (rules are hand-written in `backend/utils/validators.js`), no drag-and-drop library (native browser API), and no chart library (CSS bars).
 
 **Architecture overview**
 
@@ -105,7 +97,7 @@ Request flow example (moving a card): the card is dropped on a column, `KanbanBo
 
 **Data model and relationships**
 
-- **User** - name, email (unique), account type (`company` or `employee`), optional company name and password hash (never returned by the API).
+- **User** - name, email (unique), password hash (never returned by the API).
 - **Workspace** - name, description, `owner` (User) and a `members` list of `{ user, role }` where role is `owner`, `admin` or `member`.
 - **Project** - belongs to one Workspace (`workspace`), has `createdBy`, optional `startDate` / `dueDate`.
 - **Task** - belongs to one Project (`project`) and also stores its `workspace` (so permission checks and dashboard queries need no extra lookup). Has `status`, `priority`, `dueDate`, `assignee` (User), `createdBy`, `updatedBy`.
@@ -183,10 +175,10 @@ git config --global user.email "you@example.com"
 
 ## C. Exact project folder structure
 
-The **project root** is the folder named `taskflow`. It contains two independent apps: `backend` (the API) and `frontend` (the website). Each has its own `package.json`.
+The **project root** is the folder named `teamsync`. It contains two independent apps: `backend` (the API) and `frontend` (the website). Each has its own `package.json`.
 
 ```
-taskflow/                         <- PROJECT ROOT (open this folder in VS Code)
+teamsync/                         <- PROJECT ROOT (open this folder in VS Code)
 ├── .gitignore                    Files Git must never upload (.env, node_modules, dist)
 ├── README.md                     This guide
 ├── backend/                      Node.js + Express API
@@ -253,9 +245,9 @@ Folders such as `node_modules/` (downloaded packages), `dist/` (production build
 
 ## D. How to open the project in VS Code
 
-1. **Get the files.** Download/receive `taskflow.zip`. In Windows File Explorer right-click it, choose **Extract All...**, and pick a simple location such as `C:\Users\YourName\Projects`. You should end up with `C:\Users\YourName\Projects\taskflow`. Avoid extracting into `Downloads` or into a folder that is inside the ZIP itself.
-2. **Locate the folder.** In File Explorer open `taskflow`. You should see the folders `backend` and `frontend` and the file `README.md`. If you only see another `taskflow` folder inside, open that one.
-3. **Open in VS Code.** Open VS Code, choose **File > Open Folder...**, select the `taskflow` folder (the one containing `backend` and `frontend`) and click **Select Folder**. Click "Yes, I trust the authors" if asked. (Shortcut: in File Explorer, right-click inside the folder and choose "Open with Code".)
+1. **Get the files.** Download/receive `teamsync.zip`. In Windows File Explorer right-click it, choose **Extract All...**, and pick a simple location such as `C:\Users\YourName\Projects`. You should end up with `C:\Users\YourName\Projects\teamsync`. Avoid extracting into `Downloads` or into a folder that is inside the ZIP itself.
+2. **Locate the folder.** In File Explorer open `teamsync`. You should see the folders `backend` and `frontend` and the file `README.md`. If you only see another `teamsync` folder inside, open that one.
+3. **Open in VS Code.** Open VS Code, choose **File > Open Folder...**, select the `teamsync` folder (the one containing `backend` and `frontend`) and click **Select Folder**. Click "Yes, I trust the authors" if asked. (Shortcut: in File Explorer, right-click inside the folder and choose "Open with Code".)
 4. **Open the integrated terminal.** Menu **Terminal > New Terminal** or press <kbd>Ctrl</kbd> + <kbd>`</kbd>. A PowerShell panel opens at the bottom.
 5. **Move between folders.** Terminals start in the project root. Use:
 
@@ -264,7 +256,7 @@ Folders such as `node_modules/` (downloaded packages), `dist/` (production build
    cd ..           # go back up to the project root
    cd frontend     # go into the frontend folder
    ```
-6. **Tell the terminals apart.** The prompt shows the current folder, for example `PS C:\Users\YourName\Projects\taskflow\backend>`. You will use **two terminals** later: click the **+** icon in the terminal panel to open another. Right-click a terminal tab > **Rename** to call them `backend` and `frontend`.
+6. **Tell the terminals apart.** The prompt shows the current folder, for example ``. You will use **two terminals** later: click the **+** icon in the terminal panel to open another. Right-click a terminal tab > **Rename** to call them `backend` and `frontend`.
 7. **Confirm you are in the right directory.** Run:
 
    ```powershell
@@ -303,20 +295,20 @@ Wait for each to finish (it may print some "deprecated" warnings; warnings are f
 The website layout of Atlas changes from time to time; button names below may differ slightly, but the steps stay the same.
 
 1. **Create an account** at https://www.mongodb.com/cloud/atlas/register (you can sign in with Google or GitHub) and verify your email.
-2. **Create a project and a free database.** Create a project (for example `TaskFlow`), then choose **Create** / **Build a Database** and select the free **M0** option. Pick a nearby region (for Delhi, a Mumbai or Singapore region is a good choice) and create the cluster. If Atlas shows a "Connect" wizard right away, you can use it for steps 3 and 4.
-3. **Create a database user.** In the left menu open **Database Access > Add New Database User**. Choose *Password* authentication, enter a username (for example `taskflow_user`) and click **Autogenerate Secure Password** - copy it somewhere safe. For privileges choose a role that only covers this app (for example "Read and write to any database" is the simplest; a custom role limited to the `taskflow` database is stricter). Click **Add User**. Prefer letters and numbers in the password; if it contains characters such as `@ : / ? # %`, they must be URL-encoded in the connection string (see step 6).
+2. **Create a project and a free database.** Create a project (for example `TeamSync`), then choose **Create** / **Build a Database** and select the free **M0** option. Pick a nearby region (for Delhi, a Mumbai or Singapore region is a good choice) and create the cluster. If Atlas shows a "Connect" wizard right away, you can use it for steps 3 and 4.
+3. **Create a database user.** In the left menu open **Database Access > Add New Database User**. Choose *Password* authentication, enter a username (for example `teamsync_user`) and click **Autogenerate Secure Password** - copy it somewhere safe. For privileges choose a role that only covers this app (for example "Read and write to any database" is the simplest; a custom role limited to the `teamsync` database is stricter). Click **Add User**. Prefer letters and numbers in the password; if it contains characters such as `@ : / ? # %`, they must be URL-encoded in the connection string (see step 6).
 4. **Allow network access.** Open **Network Access > Add IP Address**. For local development click **Add Current IP Address**. *For Render's free tier you will also need to allow all addresses (`0.0.0.0/0`, "Allow access from anywhere")* because its outgoing IP addresses are not fixed. Understand the trade-off: the database is then reachable from anywhere on the internet and protected only by your username and password, so use a long random database password, a least-privilege user, never share the connection string, and consider a paid plan with fixed IPs or private networking for real production use. Do not use `0.0.0.0/0` carelessly.
 5. **Get the connection string.** Go to **Database > Connect** (on your cluster) **> Drivers** (Node.js). Copy the string. It looks like:
 
    `mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`
-6. **Edit it.** Replace `<username>` and `<password>` with your database user's values (remove the `<` `>` brackets). Add the database name **`taskflow`** between `.net/` and `?`:
+6. **Edit it.** Replace `<username>` and `<password>` with your database user's values (remove the `<` `>` brackets). Add the database name **`teamsync`** between `.net/` and `?`:
 
-   `mongodb+srv://taskflow_user:YourPassword123@cluster0.xxxxx.mongodb.net/taskflow?retryWrites=true&w=majority`
+   `mongodb+srv://teamsync_user:YourPassword123@cluster0.xxxxx.mongodb.net/teamsync?retryWrites=true&w=majority`
 
-   (This example is made up. If your password has special characters, encode them - for example `@` becomes `%40`.) Atlas creates the `taskflow` database automatically when the first document is saved.
+   (This example is made up. If your password has special characters, encode them - for example `@` becomes `%40`.) Atlas creates the `teamsync` database automatically when the first document is saved.
 7. **Put it in the backend `.env` file** as `MONGODB_URI=...` (section G).
 8. **Keep it private.** Never paste the real string into the README, a screenshot, a chat, or GitHub. If it leaks, reset the database user's password in Atlas immediately.
-9. **Verify the connection.** Start the backend (section H). You should see `MongoDB connected (database: taskflow)`. You can also open `http://localhost:5000/api/health` - it should show `"status":"ok"`.
+9. **Verify the connection.** Start the backend (section H). You should see `MongoDB connected (database: teamsync)`. You can also open `http://localhost:5000/api/health` - it should show `"status":"ok"`.
 10. **Common connection errors:**
     - `bad auth` / `Authentication failed` - wrong username or password, or an un-encoded special character in the password.
     - `ENOTFOUND` / `querySrv ECONNREFUSED` / timeout (`Server selection timed out`) - your IP address is not in Network Access, you are offline, or a school/office network blocks the connection (try a phone hotspot).
@@ -393,7 +385,7 @@ Backend: stop it (<kbd>Ctrl</kbd> + <kbd>C</kbd>) and run `npm run dev` again (n
 
 ## H. How to run the complete project locally
 
-Local URLs: **backend `http://localhost:5000`**, **frontend `http://localhost:5173`**.
+Local URLs: **backend ` 4`**, **frontend `http://localhost:5173`**.
 
 1. Open the project in VS Code (section D) and make sure both `.env` files exist and both `npm install` commands have finished.
 2. **MongoDB Atlas connectivity** needs nothing to start - it is a cloud service. Just make sure your IP is allowed (section F, step 4) and `MONGODB_URI` is correct.
@@ -404,7 +396,7 @@ Local URLs: **backend `http://localhost:5000`**, **frontend `http://localhost:51
    npm run dev
    ```
 
-   `npm run dev` runs `nodemon server.js`; nodemon restarts the server automatically whenever you save a backend file. You should see `MongoDB connected (database: taskflow)` and `TaskFlow API running on port 5000`. (`npm start` runs plain `node server.js`, which is what Render uses.)
+   `npm run dev` runs `nodemon server.js`; nodemon restarts the server automatically whenever you save a backend file. You should see `MongoDB connected (database: teamsync)` and `TeamSync API running on port 5000`. (`npm start` runs plain `node server.js`, which is what Render uses.)
 4. **Verify the backend:** open http://localhost:5000/api/health in a browser. Expected: `{"success":true,"status":"ok",...}`.
 5. **Terminal 2 - start the frontend** (click **+** for a new terminal):
 
@@ -418,7 +410,7 @@ Local URLs: **backend `http://localhost:5000`**, **frontend `http://localhost:51
 7. **Register** an account (name, email, a password of 8+ characters with a letter and a number). You land on the dashboard.
 8. **Create a workspace** (Workspaces > New workspace), open it, then **New project**.
 9. **Create tasks** (New task) and open **Open board**. Drag a card to another column, or use the status dropdown on the card. Open a task to add comments.
-10. **Verify persistence:** refresh the browser - everything is still there, and you are still logged in. In the Atlas website open **Database > Browse Collections > taskflow** and you will see the `users`, `workspaces`, `projects`, `tasks`, `comments` and `activities` collections filled with your data.
+10. **Verify persistence:** refresh the browser - everything is still there, and you are still logged in. In the Atlas website open **Database > Browse Collections > teamsync** and you will see the `users`, `workspaces`, `projects`, `tasks`, `comments` and `activities` collections filled with your data.
 
 **To try collaboration:** register a second account (use a private window), then as the first user open the workspace and add the second user's email under Members.
 
@@ -426,7 +418,7 @@ Local URLs: **backend `http://localhost:5000`**, **frontend `http://localhost:51
 
 ```powershell
 cd backend
-npm run seed          # creates demo@taskflow.dev and teammate@taskflow.dev, password Demo@1234, plus a workspace, 2 projects, 9 tasks
+npm run seed          # creates demo@teamsync.dev and teammate@teamsync.dev, password Demo@1234, plus a workspace, 2 projects, 9 tasks
 npm run seed:remove   # deletes those two users and the workspaces they own
 ```
 
@@ -511,8 +503,8 @@ Responses are JSON with `success: true/false`. Errors look like `{ "success": fa
 
 ## J. How to upload the project to GitHub
 
-1. **Create the repository.** On https://github.com click **+ > New repository**. Name it `taskflow`, choose Public (good for a portfolio) or Private, and **do not** tick "Add a README", ".gitignore" or a license (you already have them). Click **Create repository**.
-2. **Open the project root** in VS Code (section D) and a terminal there (`pwd` should end in `\taskflow`).
+1. **Create the repository.** On https://github.com click **+ > New repository**. Name it `teamsync`, choose Public (good for a portfolio) or Private, and **do not** tick "Add a README", ".gitignore" or a license (you already have them). Click **Create repository**.
+2. **Open the project root** in VS Code (section D) and a terminal there (`pwd` should end in `\teamsync`).
 3. **Initialise Git** (skip if the folder already has a `.git` folder):
 
    ```powershell
@@ -522,13 +514,13 @@ Responses are JSON with `success: true/false`. Errors look like `{ "success": fa
 
    ```powershell
    git add .
-   git commit -m "Initial commit: TaskFlow MERN app"
+   git commit -m "Initial commit: TeamSync MERN app"
    ```
-5. **Connect to GitHub and push.** Replace `YOUR_USERNAME` (and `taskflow` if you used another name) with your own values. Do not put passwords or tokens in this URL.
+5. **Connect to GitHub and push.** Replace `YOUR_USERNAME` (and `teamsync` if you used another name) with your own values. Do not put passwords or tokens in this URL.
 
    ```powershell
    git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/taskflow.git
+   git remote add origin https://github.com/YOUR_USERNAME/teamsync.git
    git push -u origin main
    ```
 
@@ -554,9 +546,9 @@ Deploy the backend **first**, then the frontend. Hosting free tiers, button name
 
 1. Make sure your latest code is on GitHub (section J).
 2. Log in at https://dashboard.render.com and click **New + > Web Service**.
-3. Choose **Build and deploy from a Git repository**, connect your GitHub account if asked, and select the `taskflow` repository.
+3. Choose **Build and deploy from a Git repository**, connect your GitHub account if asked, and select the `teamsync` repository.
 4. Fill in the form:
-   - **Name:** for example `taskflow-api` (this becomes part of the URL)
+   - **Name:** for example `teamsync-api` (this becomes part of the URL)
    - **Region:** the one closest to your users
    - **Branch:** `main`
    - **Root Directory:** `backend` (important: the backend lives in a subfolder)
@@ -568,17 +560,17 @@ Deploy the backend **first**, then the frontend. Hosting free tiers, button name
 
    | Key | Value |
    |---|---|
-   | `MONGODB_URI` | Your Atlas connection string (with `/taskflow` in it) |
+   | `MONGODB_URI` | Your Atlas connection string (with `/teamsync` in it) |
    | `JWT_SECRET` | A new long random secret (at least 32 characters - generate it as in section G; do not reuse your local one) |
    | `CLIENT_URL` | For now `http://localhost:5173`; you will change it to your Vercel URL in section L |
    | `NODE_ENV` | `production` |
 
    Do **not** set `PORT`: Render provides it. The server listens on `process.env.PORT` because the platform decides which port your app must use; hard-coding 5000 would make the service unreachable.
 6. In MongoDB Atlas > Network Access make sure Render can connect (section F, step 4).
-7. Click **Create Web Service**. Render installs packages and starts the server; watch the **Logs** tab until you see `MongoDB connected` and `TaskFlow API running`.
-8. Copy the public URL shown at the top, such as `https://taskflow-api.onrender.com`.
+7. Click **Create Web Service**. Render installs packages and starts the server; watch the **Logs** tab until you see `MongoDB connected` and `TeamSync API running`.
+8. Copy the public URL shown at the top, such as `https://teamsync-api.onrender.com`.
 9. **Test a real endpoint:** open `https://YOUR-SERVICE.onrender.com/api/health` - it should show `"status":"ok"`.
-10. **If it fails:** open **Logs**. Typical causes: `Missing environment variables`, `Authentication failed` (bad Atlas password), `Server selection timed out` (Atlas network access), or **Root Directory** not set to `backend` (error like "Could not read package.json").
+10. **If it fails:** open **Logs**. Typical causes: `Missing environment variables`, `Authentication failed` (bad Atlas password), `Server selection timed out` (AtlaPS C:\Users\YourName\Projects\teamsync\backend>s network access), or **Root Directory** not set to `backend` (error like "Could not read package.json").
 
 Every push to `main` redeploys automatically (Render's default). Environment variable changes also restart the service.
 
@@ -587,7 +579,7 @@ Every push to `main` redeploys automatically (Render's default). Environment var
 ## L. How to deploy the frontend to Vercel
 
 1. Make sure the code is on GitHub and the backend is deployed (you need its URL).
-2. Log in at https://vercel.com, click **Add New... > Project** and import your `taskflow` repository.
+2. Log in at https://vercel.com, click **Add New... > Project** and import your `teamsync` repository.
 3. In **Configure Project**:
    - **Framework Preset:** Vite
    - **Root Directory:** click **Edit** and choose `frontend`
@@ -600,8 +592,8 @@ Every push to `main` redeploys automatically (Render's default). Environment var
    |---|---|
    | `VITE_API_URL` | `https://YOUR-SERVICE.onrender.com/api` (your Render URL **plus `/api`**, no trailing slash) |
 
-5. Click **Deploy**. When it finishes Vercel shows your public URL, for example `https://taskflow-yourname.vercel.app`.
-6. **Now go back to Render** > your service > **Environment** and change `CLIENT_URL` to exactly that Vercel URL (`https://taskflow-yourname.vercel.app`, no trailing slash). Save; Render restarts the service.
+5. Click **Deploy**. When it finishes Vercel shows your public URL, for example `https://teamsync-yourname.vercel.app`.
+6. **Now go back to Render** > your service > **Environment** and change `CLIENT_URL` to exactly that Vercel URL (`https://teamsync-yourname.vercel.app`, no trailing slash). Save; Render restarts the service.
 7. Open the Vercel URL and test: register, create a workspace, project and task, drag a card, refresh the page, and open a project URL directly and refresh (this works because of `frontend/vercel.json`, which sends every path to `index.html`).
 8. **Troubleshooting:** see sections M and N. Remember that `VITE_` variables are baked into the site when it is **built**, so after changing `VITE_API_URL` you must trigger a new deployment (Vercel > Deployments > the three dots > **Redeploy**).
 
@@ -641,7 +633,7 @@ The deployed frontend must not call localhost. To check, open the live site, pre
 | Environment variables are undefined | `Missing environment variables: ...` | `.env` must be named exactly `.env`, sit inside `backend/`, and use `KEY=value` lines; restart the server |
 | Port already in use | `EADDRINUSE: address already in use :::5000` | An old backend is still running: close other terminals (<kbd>Ctrl</kbd> + <kbd>C</kbd>) or change `PORT` in `backend/.env` (and `VITE_API_URL`). Vite picks the next free port automatically; if it is not 5173, update `CLIENT_URL` to match |
 | CORS errors | Browser console: "blocked by CORS policy" | `CLIENT_URL` on the backend must equal the website's exact address. Restart/redeploy the backend after changing it |
-| Login fails unexpectedly | "Invalid email or password." | Check the email and password; register first; with seed data use `demo@taskflow.dev` / `Demo@1234`. "Too many attempts" means the rate limit hit - wait 15 minutes |
+| Login fails unexpectedly | "Invalid email or password." | Check the email and password; register first; with seed data use `demo@teamsync.dev` / `Demo@1234`. "Too many attempts" means the rate limit hit - wait 15 minutes |
 | Protected route returns an authentication error | `401` "You are not logged in" / "session is invalid or has expired" | Log in again. The token expires after 7 days. If you changed `JWT_SECRET`, all old tokens become invalid. In PowerShell, send the `Authorization` header (section I) |
 | 403 "You do not have access" | Opening someone else's workspace, project or task | Expected behaviour. Ask the owner/admin to add your email under Members |
 | Render deployment fails | Red "Deploy failed" in Render | Open Logs. Check Root Directory = `backend`, Build = `npm install`, Start = `npm start`, all four env vars set, Atlas network access open |
@@ -684,7 +676,7 @@ The deployed frontend must not call localhost. To check, open the live site, pre
 
 **Resume description (adapt after you have verified the features yourself):**
 
-> **TaskFlow - Project Management & Team Collaboration App** | React, Node.js, Express, MongoDB, Tailwind CSS
+> **TeamSync - Project Management & Team Collaboration App** | React, Node.js, Express, MongoDB, Tailwind CSS
 > Full-stack Trello/Asana-style web app with workspaces, role-based access (owner/admin/member), projects, tasks, a drag-and-drop Kanban board, comments, activity log, filtering/sorting and a statistics dashboard. Built a REST API with JWT authentication, bcrypt password hashing and backend authorization checks on every resource; modelled related data with Mongoose; deployed the frontend on Vercel, the API on Render and the database on MongoDB Atlas.
 
 **Features you can claim once you have run them and seen them work:** registration/login with hashed passwords and JWT; protected frontend routes and protected API endpoints; workspace membership with roles; project and task CRUD; Kanban board with native drag-and-drop whose status changes persist; comments; search/filter/sort; activity records; dashboard statistics computed from real data; responsive layout; deployment on Vercel + Render + Atlas. Do not claim anything you have not tested (see section Q).
