@@ -3,14 +3,18 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const mongoose = require('mongoose');
+const pinoHttp = require('pino-http');
+const { logger } = require('./utils/logger');
+const { validate } = require('./middleware/validate');
 
 const ApiError = require('./utils/ApiError');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-// Render (and most hosts) sit behind a proxy. This lets rate limiting see the real client IP.
+// Configure proxy trust before rate limiters so req.ip is the client address, not Render's proxy.
 app.set('trust proxy', 1);
+app.use(pinoHttp({ logger, genReqId: (req) => req.headers['x-request-id'] || require('crypto').randomUUID(), redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers.set-cookie'], responseHeader: 'X-Request-Id', serializers: { req: (req) => ({ id: req.id, method: req.method, url: req.url, remoteAddress: req.remoteAddress }) } }));
 
 // Adds safe default HTTP headers.
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -36,10 +40,10 @@ app.use(
 app.use(express.json({ limit: '10kb' })); // small limit blocks oversized bodies
 
 // Simple health checks (handy to test the deployment in a browser).
-app.get('/', (req, res) => {
+app.get('/', validate(), (req, res) => {
   res.json({ success: true, message: 'TeamSync API is running. Try /api/health' });
 });
-app.get('/api/health', (req, res) => {
+app.get('/api/health', validate(), (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
   res.status(dbConnected ? 200 : 503).json({
     success: dbConnected,

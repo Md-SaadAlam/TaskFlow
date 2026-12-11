@@ -1,5 +1,6 @@
 const Task = require('../models/Task');
 const { notificationForTask } = require('./notifications');
+const { logger } = require('./logger');
 
 function positiveNumber(value, fallback) {
   const parsed = Number(value);
@@ -48,7 +49,7 @@ function startDeadlineReminders() {
     try {
       await sendDeadlineReminders();
     } catch (error) {
-      console.error('Deadline reminder run failed:', error.message);
+      logger.error({ err: error }, 'Deadline reminder run failed');
     } finally {
       running = false;
     }

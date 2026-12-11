@@ -19,8 +19,9 @@ const taskSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-taskSchema.index({ project: 1, status: 1 });
-taskSchema.index({ workspace: 1, dueDate: 1, status: 1, assignee: 1 });
+taskSchema.index({ workspace: 1, status: 1 });
+taskSchema.index({ assignee: 1, dueDate: 1 });
+taskSchema.index({ project: 1 });
 taskSchema.index({ title: 'text', description: 'text' });
 
 module.exports = mongoose.model('Task', taskSchema);

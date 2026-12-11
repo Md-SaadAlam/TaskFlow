@@ -1,6 +1,7 @@
 // Seeds a small, repeatable demo company for the account in DEMO_COMPANY_EMAIL.
 // Run with `node seedCompanyDemo.js` from the backend folder.
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+const env = require('./config/env');
 
 const crypto = require('crypto');
 const mongoose = require('mongoose');
@@ -10,6 +11,7 @@ const Project = require('./models/Project');
 const Task = require('./models/Task');
 const Comment = require('./models/Comment');
 const Activity = require('./models/Activity');
+const { logger } = require('./utils/logger');
 
 const DEMO_COMPANY_EMAIL = 'ok@gmail.com';
 const DEMO_COMPANY_NAME = 'OK Company';
@@ -45,8 +47,7 @@ async function ensureActivity(activity) {
 }
 
 async function seedCompanyDemo() {
-  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is missing from backend/.env.');
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
+  await mongoose.connect(env.MONGO_URI, { serverSelectionTimeoutMS: 15000 });
 
   const owner = await User.findOne({ email: DEMO_COMPANY_EMAIL });
   if (!owner) throw new Error(`${DEMO_COMPANY_EMAIL} does not have a TeamSync account yet.`);
@@ -189,7 +190,7 @@ async function seedCompanyDemo() {
     }
   }
 
-  console.log(JSON.stringify({
+  logger.info({
     companyEmail: owner.email,
     companyName: owner.companyName,
     workspace: workspace.name,
@@ -199,14 +200,13 @@ async function seedCompanyDemo() {
     newEmployeeLogins: employees.filter((employee) => employee.created).map((employee) => ({
       name: employee.name,
       email: employee.email,
-      password: employee.password,
     })),
-  }, null, 2));
+  }, 'Company demo seeded');
 }
 
 seedCompanyDemo()
   .catch((error) => {
-    console.error('Could not seed the company demo:', error.message);
+    logger.error({ err: error }, 'Could not seed the company demo');
     process.exitCode = 1;
   })
   .finally(() => mongoose.disconnect());

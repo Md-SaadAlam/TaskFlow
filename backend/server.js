@@ -1,34 +1,49 @@
 // Entry point: loads environment variables, connects to MongoDB, then starts Express.
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+const { logger } = require('./utils/logger');
+let env;
+try {
+  env = require('./config/env');
+} catch (error) {
+  logger.fatal({ configurationError: error.message }, 'Invalid environment configuration');
+  process.exit(1);
+}
 
 const app = require('./app');
 const connectDB = require('./config/db');
 const { startDeadlineReminders } = require('./utils/deadlineReminders');
+const mongoose = require('mongoose');
 
-const PORT = process.env.PORT || 5001; // Render provides PORT; locally we fall back to 5000.
-
-function checkEnvironment() {
-  const missing = ['MONGODB_URI', 'JWT_SECRET'].filter((name) => !process.env[name]);
-  if (missing.length > 0) {
-    throw new Error(`Missing environment variables: ${missing.join(', ')}. Check backend/.env`);
-  }
-  if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET.length < 32) {
-    throw new Error('JWT_SECRET must be at least 32 characters long in production.');
-  }
-}
+let stopReminders = () => {};
+let server;
+let shuttingDown = false;
 
 async function startServer() {
   try {
-    checkEnvironment();
     await connectDB();
-    startDeadlineReminders();
-    app.listen(PORT, () => {
-      console.log(`TeamSync API running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
+    stopReminders = startDeadlineReminders();
+    server = app.listen(env.PORT, () => {
+      logger.info({ port: env.PORT, environment: env.NODE_ENV }, 'TeamSync API running');
     });
   } catch (error) {
-    console.error('Could not start the server:', error.message);
+    logger.fatal({ err: error }, 'Could not start the server');
     process.exit(1);
   }
 }
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'Shutting down');
+  stopReminders();
+  if (server) await new Promise((resolve) => server.close(resolve));
+  await mongoose.disconnect();
+  process.exit(0);
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => { logger.fatal({ err: reason }, 'Unhandled rejection'); process.exit(1); });
+process.on('uncaughtException', (error) => { logger.fatal({ err: error }, 'Uncaught exception'); process.exit(1); });
 
 startServer();

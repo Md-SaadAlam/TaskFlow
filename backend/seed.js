@@ -11,6 +11,7 @@ const Task = require('./models/Task');
 const Comment = require('./models/Comment');
 const Activity = require('./models/Activity');
 const { startOfTodayUTC, addDays } = require('./utils/dates');
+const { logger } = require('./utils/logger');
 
 const DEMO_PASSWORD = 'Demo@1234';
 const DEMO_EMAILS = ['demo@teamsync.dev', 'teammate@teamsync.dev'];
@@ -28,12 +29,12 @@ async function removeDemoData() {
   await Project.deleteMany({ workspace: { $in: workspaceIds } });
   await Workspace.deleteMany({ _id: { $in: workspaceIds } });
   await User.deleteMany({ _id: { $in: userIds } });
-  console.log('Demo data removed (demo users and the workspaces they own).');
+  logger.info('Demo data removed (demo users and their workspaces)');
 }
 
 async function createDemoData() {
   if (await User.findOne({ email: DEMO_EMAILS[0] })) {
-    console.log('Demo data already exists. Run "npm run seed:remove" first if you want to recreate it.');
+    logger.info('Demo data already exists. Run "npm run seed:remove" first to recreate it.');
     return;
   }
 
@@ -102,13 +103,12 @@ async function createDemoData() {
     }
   }
 
-  console.log('Demo data created.');
-  console.log(`Log in with ${DEMO_EMAILS[0]} (or ${DEMO_EMAILS[1]}) and password ${DEMO_PASSWORD}`);
+  logger.info({ demoEmail: DEMO_EMAILS[0] }, 'Demo data created');
 }
 
 async function run() {
   if (process.env.NODE_ENV === 'production') {
-    console.error('Refusing to run the seed script when NODE_ENV=production.');
+    logger.error('Refusing to run the seed script when NODE_ENV=production');
     process.exit(1);
   }
   try {
@@ -116,7 +116,7 @@ async function run() {
     if (process.argv.includes('--remove')) await removeDemoData();
     else await createDemoData();
   } catch (error) {
-    console.error('Seed script failed:', error.message);
+    logger.error({ err: error }, 'Seed script failed');
     process.exitCode = 1;
   } finally {
     await mongoose.disconnect();

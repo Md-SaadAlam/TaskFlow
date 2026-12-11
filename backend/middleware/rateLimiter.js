@@ -6,7 +6,9 @@ const authLimiter = rateLimit({
   limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many attempts. Please wait 15 minutes and try again.' },
+  handler(req, res) {
+    res.status(429).json({ message: 'Too many attempts. Please wait 15 minutes and try again.', code: 'RATE_LIMITED' });
+  },
 });
 
 module.exports = { authLimiter };

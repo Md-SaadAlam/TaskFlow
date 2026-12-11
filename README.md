@@ -306,13 +306,13 @@ The website layout of Atlas changes from time to time; button names below may di
    `mongodb+srv://teamsync_user:YourPassword123@cluster0.xxxxx.mongodb.net/teamsync?retryWrites=true&w=majority`
 
    (This example is made up. If your password has special characters, encode them - for example `@` becomes `%40`.) Atlas creates the `teamsync` database automatically when the first document is saved.
-7. **Put it in the backend `.env` file** as `MONGODB_URI=...` (section G).
+7. **Put it in the backend `.env` file** as `MONGO_URI=...` (section G).
 8. **Keep it private.** Never paste the real string into the README, a screenshot, a chat, or GitHub. If it leaks, reset the database user's password in Atlas immediately.
 9. **Verify the connection.** Start the backend (section H). You should see `MongoDB connected (database: teamsync)`. You can also open `http://localhost:5000/api/health` - it should show `"status":"ok"`.
 10. **Common connection errors:**
     - `bad auth` / `Authentication failed` - wrong username or password, or an un-encoded special character in the password.
     - `ENOTFOUND` / `querySrv ECONNREFUSED` / timeout (`Server selection timed out`) - your IP address is not in Network Access, you are offline, or a school/office network blocks the connection (try a phone hotspot).
-    - `MONGODB_URI is missing` - the `.env` file is missing or in the wrong folder (section G).
+    - `MONGO_URI is missing` - the `.env` file is missing or in the wrong folder (section G).
 
 ---
 
@@ -333,7 +333,7 @@ Open `backend/.env` in VS Code and fill in:
 
 ```
 PORT=5000
-MONGODB_URI=your_mongodb_connection_string
+MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=replace_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
@@ -343,7 +343,7 @@ NODE_ENV=development
 | Variable | Meaning |
 |---|---|
 | `PORT` | Local port. On Render the platform sets this itself - the code uses `process.env.PORT` |
-| `MONGODB_URI` | Your Atlas connection string from section F |
+| `MONGO_URI` | Your Atlas connection string from section F |
 | `JWT_SECRET` | Long random text used to sign login tokens. Anyone who knows it can forge logins |
 | `JWT_EXPIRES_IN` | Optional. Login lifetime (default `7d`) |
 | `CLIENT_URL` | The website address allowed to call the API (CORS). Several addresses can be separated with commas. No trailing slash |
@@ -388,7 +388,7 @@ Backend: stop it (<kbd>Ctrl</kbd> + <kbd>C</kbd>) and run `npm run dev` again (n
 Local URLs: **backend ` 4`**, **frontend `http://localhost:5173`**.
 
 1. Open the project in VS Code (section D) and make sure both `.env` files exist and both `npm install` commands have finished.
-2. **MongoDB Atlas connectivity** needs nothing to start - it is a cloud service. Just make sure your IP is allowed (section F, step 4) and `MONGODB_URI` is correct.
+2. **MongoDB Atlas connectivity** needs nothing to start - it is a cloud service. Just make sure your IP is allowed (section F, step 4) and `MONGO_URI` is correct.
 3. **Terminal 1 - start the backend:**
 
    ```powershell
@@ -560,7 +560,7 @@ Deploy the backend **first**, then the frontend. Hosting free tiers, button name
 
    | Key | Value |
    |---|---|
-   | `MONGODB_URI` | Your Atlas connection string (with `/teamsync` in it) |
+   | `MONGO_URI` | Your Atlas connection string (with `/teamsync` in it) |
    | `JWT_SECRET` | A new long random secret (at least 32 characters - generate it as in section G; do not reuse your local one) |
    | `CLIENT_URL` | For now `http://localhost:5173`; you will change it to your Vercel URL in section L |
    | `NODE_ENV` | `production` |
@@ -628,7 +628,7 @@ The deployed frontend must not call localhost. To check, open the live site, pre
 | `npm run dev` fails | Error text right after the command | Read the first error line. Usually a missing install, wrong folder, or a missing script (`Missing script: "dev"` means you are in the wrong folder, e.g. the root) |
 | The wrong directory is open | `ENOENT ... package.json` or `Missing script` | Run `pwd`; `cd` into `backend` or `frontend` (section D) |
 | Frontend cannot connect to backend | Red "Cannot reach the server" message; Network tab shows failed requests | Is the backend terminal running? Open `/api/health`. Check `VITE_API_URL` (needs `/api` at the end), restart `npm run dev` after editing `.env` |
-| MongoDB authentication fails | Backend log: `bad auth` / `Authentication failed` | Recheck username/password in `MONGODB_URI`; URL-encode special characters; reset the user's password in Atlas > Database Access |
+| MongoDB authentication fails | Backend log: `bad auth` / `Authentication failed` | Recheck username/password in `MONGO_URI`; URL-encode special characters; reset the user's password in Atlas > Database Access |
 | MongoDB connection times out | `Server selection timed out`, `ENOTFOUND` | Atlas > Network Access: add your current IP (or `0.0.0.0/0` for Render); check internet; try a phone hotspot; confirm the cluster is not paused |
 | Environment variables are undefined | `Missing environment variables: ...` | `.env` must be named exactly `.env`, sit inside `backend/`, and use `KEY=value` lines; restart the server |
 | Port already in use | `EADDRINUSE: address already in use :::5000` | An old backend is still running: close other terminals (<kbd>Ctrl</kbd> + <kbd>C</kbd>) or change `PORT` in `backend/.env` (and `VITE_API_URL`). Vite picks the next free port automatically; if it is not 5173, update `CLIENT_URL` to match |
