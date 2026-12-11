@@ -10,6 +10,7 @@ const { isValidId, queryString } = require('../utils/validators');
 const getActivity = asyncHandler(async (req, res) => {
   const projectId = queryString(req.query.project);
   const taskId = queryString(req.query.task);
+  const page = Math.max(parseInt(queryString(req.query.page), 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(queryString(req.query.limit), 10) || 20, 1), 100);
 
   let filter;
@@ -38,8 +39,11 @@ const getActivity = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Provide either ?project=<id> or ?task=<id>.');
   }
 
-  const activity = await Activity.find(filter).sort({ createdAt: -1 }).limit(limit).populate('user', 'name');
-  res.json({ success: true, activity });
+  const [activity, total] = await Promise.all([
+    Activity.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('user', 'name'),
+    Activity.countDocuments(filter),
+  ]);
+  res.json({ success: true, data: activity, activity, page, limit, total, pages: Math.ceil(total / limit) });
 });
 
 module.exports = { getActivity };

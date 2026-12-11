@@ -23,7 +23,11 @@ export default function TaskDetail() {
 
   const [data, setData] = useState(null); // { task, members, myRole, canDelete }
   const [comments, setComments] = useState([]);
+  const [commentPage, setCommentPage] = useState(1);
+  const [commentPages, setCommentPages] = useState(1);
   const [activity, setActivity] = useState([]);
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityPages, setActivityPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -39,19 +43,21 @@ export default function TaskDetail() {
     try {
       const [taskData, commentData, activityData] = await Promise.all([
         taskApi.get(taskId),
-        taskApi.comments(taskId),
-        activityApi.list({ task: taskId, limit: 20 }),
+        taskApi.comments(taskId, { page: commentPage, limit: 20 }),
+        activityApi.list({ task: taskId, page: activityPage, limit: 20 }),
       ]);
       setData(taskData);
       setComments(commentData.comments);
+      setCommentPages(commentData.pages);
       setActivity(activityData.activity);
+      setActivityPages(activityData.pages);
       setError('');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [taskId]);
+  }, [taskId, commentPage, activityPage]);
 
   useEffect(() => {
     load();
@@ -111,10 +117,17 @@ export default function TaskDetail() {
     setPosting(true);
     try {
       const result = await taskApi.addComment(taskId, commentText.trim());
-      setComments([...comments, result.comment]);
+      if (commentPage === commentPages && comments.length >= 20) {
+        setComments([]);
+        setCommentPage((value) => value + 1);
+      } else {
+        setComments([...comments, result.comment]);
+      }
       setCommentText('');
-      const activityData = await activityApi.list({ task: taskId, limit: 20 });
+      const activityData = await activityApi.list({ task: taskId, page: 1, limit: 20 });
       setActivity(activityData.activity);
+      setActivityPages(activityData.pages);
+      setActivityPage(1);
     } catch (err) {
       setCommentError(getErrorMessage(err));
     } finally {
@@ -175,6 +188,7 @@ export default function TaskDetail() {
                 </li>
               ))}
             </ul>
+            {commentPages > 1 && <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Page {commentPage} of {commentPages}</span><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-1.5" disabled={commentPage <= 1} onClick={() => setCommentPage((value) => value - 1)}>Previous</button><button type="button" className="btn-secondary px-3 py-1.5" disabled={commentPage >= commentPages} onClick={() => setCommentPage((value) => value + 1)}>Next</button></div></div>}
             <form onSubmit={handleAddComment} className="mt-5 space-y-2">
               <label htmlFor="comment" className="label">Add a comment</label>
               <textarea id="comment" rows={3} className="input" maxLength={1000} value={commentText} onChange={(e) => setCommentText(e.target.value)} />
@@ -225,6 +239,7 @@ export default function TaskDetail() {
           <section className="card p-5">
             <h2 className="mb-3 text-base font-bold text-slate-900">Activity</h2>
             <ActivityList activity={activity} />
+            {activityPages > 1 && <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Page {activityPage} of {activityPages}</span><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-1.5" disabled={activityPage <= 1} onClick={() => setActivityPage((value) => value - 1)}>Previous</button><button type="button" className="btn-secondary px-3 py-1.5" disabled={activityPage >= activityPages} onClick={() => setActivityPage((value) => value + 1)}>Next</button></div></div>}
           </section>
         </aside>
       </div>

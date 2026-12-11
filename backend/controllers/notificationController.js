@@ -31,7 +31,7 @@ const listNotifications = asyncHandler(async (req, res) => {
     Notification.countDocuments(filter),
     Notification.countDocuments({ ...filter, readAt: null }),
   ]);
-  res.json({ success: true, notifications, unreadCount, page, pages: Math.ceil(total / limit), total });
+  res.json({ success: true, data: notifications, notifications, unreadCount, page, limit, pages: Math.ceil(total / limit), total });
 });
 
 const unreadCount = asyncHandler(async (req, res) => {

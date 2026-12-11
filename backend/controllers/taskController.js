@@ -109,7 +109,7 @@ const listTasks = asyncHandler(async (req, res) => {
 
   const filter = { $and: conditions };
   const page = paginationValue(req.query.page, 'Page', 1, 1000000);
-  const limit = paginationValue(req.query.limit, 'Limit', 500, 500);
+  const limit = paginationValue(req.query.limit, 'Limit', 20, 100);
   const direction = order === 'asc' ? 1 : -1;
   const stages = [];
   if (sort === 'dueDate') {
@@ -150,7 +150,7 @@ const listTasks = asyncHandler(async (req, res) => {
     { path: 'project', select: 'name' },
   ]);
 
-  res.json({ success: true, tasks: populatedTasks, page, limit, total, pages: Math.ceil(total / limit) });
+  res.json({ success: true, data: populatedTasks, tasks: populatedTasks, page, limit, total, pages: Math.ceil(total / limit) });
 });
 
 // Checks and applies the fields that were sent, then saves and writes activity records.

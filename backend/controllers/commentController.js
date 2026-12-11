@@ -7,11 +7,19 @@ const { notifyTaskStakeholders } = require('../utils/notifications');
 const { recordTaskHistory } = require('../utils/taskHistory');
 const { requireString } = require('../utils/validators');
 
+function pageValue(value, fallback) { return Number(value) || fallback; }
+
 // GET /api/tasks/:taskId/comments
 const getComments = asyncHandler(async (req, res) => {
   const { task, role } = await getTaskForUser(req.params.taskId, req.user._id);
-  const comments = await Comment.find({ task: task._id }).sort({ createdAt: 1 }).populate('author', 'name');
-  res.json({ success: true, comments, myRole: role });
+  const page = pageValue(req.query.page, 1);
+  const limit = Math.min(pageValue(req.query.limit, 20), 100);
+  const filter = { task: task._id };
+  const [comments, total] = await Promise.all([
+    Comment.find(filter).sort({ createdAt: 1 }).skip((page - 1) * limit).limit(limit).populate('author', 'name'),
+    Comment.countDocuments(filter),
+  ]);
+  res.json({ success: true, data: comments, comments, page, limit, total, pages: Math.ceil(total / limit), myRole: role });
 });
 
 // POST /api/tasks/:taskId/comments  { text }

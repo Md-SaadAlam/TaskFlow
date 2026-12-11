@@ -20,6 +20,8 @@ export default function ProjectBoard() {
   const [info, setInfo] = useState(null); // { project, workspace, members }
   const [infoError, setInfoError] = useState('');
   const [tasks, setTasks] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState('');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -42,9 +44,10 @@ export default function ProjectBoard() {
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
-        const result = await taskApi.list(buildTaskParams(projectId, filters));
+        const result = await taskApi.list({ ...buildTaskParams(projectId, filters), page, limit: 20 });
         if (!ignore) {
           setTasks(result.tasks);
+          setPages(result.pages);
           setTasksError('');
         }
       } catch (err) {
@@ -57,7 +60,9 @@ export default function ProjectBoard() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [projectId, filters, reloadKey]);
+  }, [projectId, filters, page, reloadKey]);
+
+  useEffect(() => { setPage(1); }, [filters, projectId]);
 
   // Called when a card is dropped on a column OR its status dropdown is changed.
   async function handleMoveTask(task, newStatus) {
@@ -111,6 +116,7 @@ export default function ProjectBoard() {
 
       {tasksError && <ErrorMessage message={tasksError} onRetry={() => setReloadKey((k) => k + 1)} />}
       {tasksLoading ? <Loading label="Loading tasks..." /> : <KanbanBoard tasks={tasks} onMoveTask={handleMoveTask} isManager={info.myRole === 'owner' || info.myRole === 'admin'} />}
+      {!tasksLoading && pages > 1 && <div className="flex items-center justify-between text-xs text-slate-400"><span>Page {page} of {pages}</span><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-1.5" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><button type="button" className="btn-secondary px-3 py-1.5" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div>}
 
       {showForm && (info.myRole === 'owner' || info.myRole === 'admin') && (
         <Modal title="New task" onClose={() => setShowForm(false)} wide>

@@ -43,7 +43,7 @@ export const taskApi = {
   update: (id, body) => send(client.put(`/tasks/${id}`, body)),
   updateStatus: (id, status) => send(client.patch(`/tasks/${id}/status`, { status })),
   remove: (id) => send(client.delete(`/tasks/${id}`)),
-  comments: (id) => send(client.get(`/tasks/${id}/comments`)),
+  comments: (id, params) => send(client.get(`/tasks/${id}/comments`, { params })),
   addComment: (id, text) => send(client.post(`/tasks/${id}/comments`, { text })),
   deleteComment: (id, commentId) => send(client.delete(`/tasks/${id}/comments/${commentId}`)),
 };

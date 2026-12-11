@@ -27,10 +27,14 @@ export default function ProjectDetail() {
 
   const [data, setData] = useState(null); // { project, workspace, members, myRole, canDelete }
   const [activity, setActivity] = useState([]);
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityPages, setActivityPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [tasks, setTasks] = useState([]);
+  const [taskPage, setTaskPage] = useState(1);
+  const [taskPages, setTaskPages] = useState(1);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState('');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -45,17 +49,18 @@ export default function ProjectDetail() {
     try {
       const [projectData, activityData] = await Promise.all([
         projectApi.get(projectId),
-        activityApi.list({ project: projectId, limit: 10 }),
+        activityApi.list({ project: projectId, page: activityPage, limit: 10 }),
       ]);
       setData(projectData);
       setActivity(activityData.activity);
+      setActivityPages(activityData.pages);
       setError('');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, activityPage]);
 
   useEffect(() => {
     loadProject();
@@ -67,9 +72,10 @@ export default function ProjectDetail() {
     const timer = setTimeout(async () => {
       setTasksLoading(true);
       try {
-        const result = await taskApi.list(buildTaskParams(projectId, filters));
+        const result = await taskApi.list({ ...buildTaskParams(projectId, filters), page: taskPage, limit: 20 });
         if (!ignore) {
           setTasks(result.tasks);
+          setTaskPages(result.pages);
           setTasksError('');
         }
       } catch (err) {
@@ -82,7 +88,9 @@ export default function ProjectDetail() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [projectId, filters, reloadKey]);
+  }, [projectId, filters, taskPage, reloadKey]);
+
+  useEffect(() => { setTaskPage(1); }, [filters, projectId]);
 
   if (loading) return <Loading label="Loading project..." />;
   if (error) return <ErrorMessage message={error} onRetry={loadProject} />;
@@ -224,11 +232,13 @@ export default function ProjectDetail() {
             </table>
           </div>
         )}
+        {!tasksLoading && taskPages > 1 && <div className="flex items-center justify-between text-xs text-slate-500"><span>Page {taskPage} of {taskPages}</span><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-1.5" disabled={taskPage <= 1} onClick={() => setTaskPage((value) => value - 1)}>Previous</button><button type="button" className="btn-secondary px-3 py-1.5" disabled={taskPage >= taskPages} onClick={() => setTaskPage((value) => value + 1)}>Next</button></div></div>}
       </section>
 
       <section className="card p-5">
         <h2 className="mb-3 text-base font-bold text-slate-900">Recent activity</h2>
         <ActivityList activity={activity} />
+        {activityPages > 1 && <div className="mt-4 flex items-center justify-between text-xs text-slate-400"><span>Page {activityPage} of {activityPages}</span><div className="flex gap-2"><button type="button" className="btn-secondary px-3 py-1.5" disabled={activityPage <= 1} onClick={() => setActivityPage((value) => value - 1)}>Previous</button><button type="button" className="btn-secondary px-3 py-1.5" disabled={activityPage >= activityPages} onClick={() => setActivityPage((value) => value + 1)}>Next</button></div></div>}
       </section>
 
       {modal === 'edit' && (
