@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export default function AuthShell({ title, subtitle, children }) {
   return (
-    <main className="auth-page">
+    <main id="main-content" className="auth-page">
       <section className="auth-story" aria-label="TeamSync introduction">
         <Link className="auth-brand" to="/login" aria-label="TeamSync home">
           <span className="brand-mark">ts</span>

@@ -60,7 +60,7 @@ function SidebarContent() {
             <p className="truncate text-xs text-slate-400">{user?.accountType === 'company' ? user.companyName : user?.email}</p>
           </div>
         </div>
-        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-400 hover:bg-white/5 hover:text-slate-100">
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-slate-100">
           <Icon name="logout" className="h-4 w-4" />
           Log out
         </button>
@@ -105,7 +105,7 @@ export default function Layout() {
         </div>
       )}
 
-      <main className="md:pl-64">
+      <main id="main-content" className="md:pl-64">
         <div className="sticky top-[57px] z-20 flex items-center gap-3 border-b border-white/10 bg-[#0c0e1f]/90 px-4 py-3 backdrop-blur-xl md:top-0 md:px-8">
           <GlobalSearch />
           <NotificationBell />
