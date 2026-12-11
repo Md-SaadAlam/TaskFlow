@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { PriorityBadge } from './Badges';
 import Avatar from './Avatar';
@@ -6,7 +7,7 @@ import { formatDate, isOverdue } from '../utils/format';
 
 // One card on the Kanban board. It can be dragged to another column,
 // or the status dropdown can be used (works on touch screens where drag-and-drop does not).
-export default function TaskCard({ task, onStatusChange }) {
+function TaskCard({ task, onStatusChange }) {
   const overdue = isOverdue(task);
 
   function handleDragStart(event) {
@@ -38,7 +39,7 @@ export default function TaskCard({ task, onStatusChange }) {
         <select
           value={task.status}
           onChange={(event) => onStatusChange(task, event.target.value)}
-          aria-label={`Status of ${task.title}`}
+          aria-label={`Move ${task.title} to status`}
           className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs text-slate-700"
         >
           {TASK_STATUSES.map((status) => (
@@ -49,3 +50,5 @@ export default function TaskCard({ task, onStatusChange }) {
     </div>
   );
 }
+
+export default memo(TaskCard);

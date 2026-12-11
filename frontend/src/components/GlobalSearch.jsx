@@ -60,7 +60,7 @@ export default function GlobalSearch() {
       } finally {
         if (active) setLoading(false);
       }
-    }, 250);
+    }, 300);
     return () => {
       active = false;
       window.clearTimeout(timer);

@@ -10,8 +10,18 @@ const client = axios.create({
   timeout: 60000, // free hosting can take ~1 minute to wake up
 });
 
+let firstApiRequestSeen = false;
+let firstApiRequestTimer;
+
 // Attach the login token to every request.
 client.interceptors.request.use((config) => {
+  if (!firstApiRequestSeen) {
+    firstApiRequestSeen = true;
+    config.tracksInitialRequest = true;
+    firstApiRequestTimer = window.setTimeout(() => {
+      window.dispatchEvent(new Event('api:slow-start'));
+    }, 4000);
+  }
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
@@ -27,6 +37,23 @@ client.interceptors.response.use(
       localStorage.removeItem(TOKEN_KEY);
       window.dispatchEvent(new Event('auth:expired'));
     }
+    return Promise.reject(error);
+  }
+);
+
+function finishInitialRequest(config) {
+  if (!config?.tracksInitialRequest) return;
+  window.clearTimeout(firstApiRequestTimer);
+  window.dispatchEvent(new Event('api:ready'));
+}
+
+client.interceptors.response.use(
+  (response) => {
+    finishInitialRequest(response.config);
+    return response;
+  },
+  (error) => {
+    finishInitialRequest(error.config);
     return Promise.reject(error);
   }
 );

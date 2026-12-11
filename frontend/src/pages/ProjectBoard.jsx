@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { projectApi, taskApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
@@ -65,19 +65,22 @@ export default function ProjectBoard() {
   useEffect(() => { setPage(1); }, [filters, projectId]);
 
   // Called when a card is dropped on a column OR its status dropdown is changed.
-  async function handleMoveTask(task, newStatus) {
+  const handleMoveTask = useCallback(async (task, newStatus) => {
     if (task.status === newStatus) return;
-    const previousTasks = tasks;
     // Update the screen immediately, then save. If saving fails we put the card back.
     setTasks((current) => current.map((t) => (t._id === task._id ? { ...t, status: newStatus } : t)));
     try {
       await taskApi.updateStatus(task._id, newStatus);
       showSuccess(`Moved "${task.title}" to ${newStatus}.`);
     } catch (err) {
-      setTasks(previousTasks);
+      setTasks((current) => current.map((item) => (
+        item._id === task._id && item.status === newStatus
+          ? { ...item, status: task.status }
+          : item
+      )));
       showError(getErrorMessage(err, 'Could not move the task.'));
     }
-  }
+  }, [showSuccess, showError]);
 
   async function handleCreateTask(values) {
     setBusy(true);

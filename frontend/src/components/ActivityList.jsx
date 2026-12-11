@@ -1,7 +1,8 @@
+import { memo } from 'react';
 import { formatDateTime } from '../utils/format';
 
 // Shows activity records such as: "Priya moved "Fix login" from To Do to In Progress".
-export default function ActivityList({ activity }) {
+function ActivityList({ activity }) {
   if (activity.length === 0) return <p className="text-sm text-slate-500">No activity yet.</p>;
   return (
     <ul className="space-y-3">
@@ -14,3 +15,5 @@ export default function ActivityList({ activity }) {
     </ul>
   );
 }
+
+export default memo(ActivityList);

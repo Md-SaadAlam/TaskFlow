@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import TaskCard from './TaskCard';
 import { STATUS_STYLES, TASK_STATUSES } from '../utils/constants';
 
 // Four columns built with the browser's native drag-and-drop (no library).
 // onMoveTask(task, newStatus) is called when a card is dropped or its dropdown is changed.
-export default function KanbanBoard({ tasks, onMoveTask, isManager = true }) {
+function KanbanBoard({ tasks, onMoveTask, isManager = true }) {
   const [dragOverStatus, setDragOverStatus] = useState(null);
+  const tasksByStatus = useMemo(() => tasks.reduce((groups, task) => {
+    groups[task.status].push(task);
+    return groups;
+  }, Object.fromEntries(TASK_STATUSES.map((status) => [status, []]))), [tasks]);
 
   function handleDrop(event, status) {
     event.preventDefault();
@@ -18,7 +22,7 @@ export default function KanbanBoard({ tasks, onMoveTask, isManager = true }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {TASK_STATUSES.map((status) => {
-        const columnTasks = tasks.filter((task) => task.status === status);
+        const columnTasks = tasksByStatus[status];
         return (
           <section
             key={status}
@@ -50,3 +54,5 @@ export default function KanbanBoard({ tasks, onMoveTask, isManager = true }) {
     </div>
   );
 }
+
+export default memo(KanbanBoard);

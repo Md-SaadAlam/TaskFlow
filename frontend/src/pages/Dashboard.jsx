@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { dashboardApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
@@ -28,7 +28,7 @@ function relativeTime(value) {
   return 'just now';
 }
 
-function TaskList({ tasks, emptyText }) {
+const TaskList = memo(function TaskList({ tasks, emptyText }) {
   if (!tasks.length) return <p className="dashboard-empty-copy">{emptyText}</p>;
   return <ul className="dashboard-task-list">
     {tasks.map((task) => (
@@ -41,7 +41,7 @@ function TaskList({ tasks, emptyText }) {
       </li>
     ))}
   </ul>;
-}
+});
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -76,7 +76,7 @@ export default function Dashboard() {
   return <div className="dashboard-page">
     <header className="dashboard-hero">
       <div>
-        <p className="dashboard-eyebrow">{user?.accountType === 'company' ? user.companyName : 'TASKFLOW WORKSPACE'}</p>
+        <p className="dashboard-eyebrow">{user?.accountType === 'company' ? user.companyName : 'TEAMSYNC WORKSPACE'}</p>
         <h1>Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, {firstName}<span className="dashboard-greeting-dot">.</span></h1>
         <p className="dashboard-hero-subtitle">{personalView ? (stats.assignedToMe === 0 ? 'No tasks are currently assigned to you. Your Team Lead can add work when it is ready.' : `You have ${stats.assignedToMe} open task${stats.assignedToMe === 1 ? '' : 's'} assigned to you.`) : (stats.assignedToMe === 0 ? 'You’re clear for now. Here’s what’s moving across your team.' : `You have ${stats.assignedToMe} open task${stats.assignedToMe === 1 ? '' : 's'} assigned to you. Here’s the team’s latest.`)}</p>
       </div>

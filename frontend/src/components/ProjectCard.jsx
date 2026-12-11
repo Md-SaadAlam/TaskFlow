@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import ProgressBar from './ProgressBar';
 import { formatDate } from '../utils/format';
 
-export default function ProjectCard({ project }) {
+function ProjectCard({ project }) {
   const { progress } = project;
   return (
     <Link to={`/projects/${project._id}`} className="card block p-5 transition-colors hover:border-brand-500">
@@ -17,3 +18,5 @@ export default function ProjectCard({ project }) {
     </Link>
   );
 }
+
+export default memo(ProjectCard);
