@@ -16,7 +16,7 @@ const strictObject = (shape) => z.object(shape).strict();
 const schemas = {
   empty: strictObject({}),
   register: strictObject({ name: text(50, 2), email, password, accountType: z.enum(['company', 'employee']).optional(), companyName: text(60, 2).optional() }),
-  login: strictObject({ email, password: z.string().min(1).max(72), accountType: z.enum(['company', 'employee']).optional() }),
+  login: strictObject({ email, password, accountType: z.enum(['company', 'employee']).optional() }),
   workspaceCreate: strictObject({ name: text(60), description: optionalText(300) }),
   workspaceUpdate: strictObject({ name: text(60).optional(), description: optionalText(300) }).refine((body) => Object.keys(body).length > 0, 'At least one field is required'),
   memberAdd: strictObject({ email, role: z.enum(['admin', 'member']).optional() }),
